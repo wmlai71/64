@@ -1,393 +1,557 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#8c2f2f">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="易經抽卦">
-<title>易經金錢卦</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>周易蓍筮模擬器 · 大衍之數</title>
 <style>
-  :root { --ink:#2b2b2b; --red:#8c2f2f; --paper:#f6f1e4; }
-  * { box-sizing: border-box; }
+  :root {
+    --bg: #f7f4ed;
+    --paper: #fffdf8;
+    --ink: #2c2416;
+    --ink-light: #6b5d4a;
+    --accent: #8b2e1f;
+    --accent-soft: #c0604a;
+    --gold: #b8943f;
+    --line: #d8cdb8;
+    --yang: #8b2e1f;
+    --yin: #2c2416;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    margin:0; min-height:100vh; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:22px; padding:24px;
-    background:var(--paper); color:var(--ink);
-    font-family:"Noto Serif TC","PingFang TC","Microsoft JhengHei",serif;
+    font-family: "Songti SC", "Noto Serif CJK TC", "Source Han Serif TC", "PMingLiU", serif;
+    background: var(--bg);
+    background-image: radial-gradient(circle at 20% 10%, #efe9dc 0%, transparent 40%),
+                      radial-gradient(circle at 80% 90%, #efe9dc 0%, transparent 40%);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 32px 16px 64px;
+    line-height: 1.7;
   }
-  h1 { font-size:20px; font-weight:500; letter-spacing:.3em; color:var(--red); margin:0; }
-  .card {
-    width:100%; max-width:440px; background:#fffdf8;
-    border:1px solid #e0d8c3; border-radius:16px;
-    padding:22px 20px 20px; text-align:center;
-    box-shadow:0 8px 24px rgba(0,0,0,.06);
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 {
+    font-size: 2rem;
+    letter-spacing: 0.3em;
+    font-weight: 600;
+    color: var(--ink);
+    text-indent: 0.3em;
   }
-  .no { font-size:13px; color:#9a8f78; letter-spacing:.15em; height:18px; }
-  .hexagram { display:flex; flex-direction:column-reverse; gap:6px; margin:12px 0 14px; }
-  .yao { display:flex; align-items:center; justify-content:center; gap:12px; height:20px; }
-  .yao .lines { display:flex; gap:20px; width:150px; }
-  .yao .lines i { height:7px; border-radius:2px; background:#3a3a3a; }
-  .yao.yang .lines i { flex:1; }
-  .yao.yin .lines i { flex:0 0 65px; }
-  .yao .label { width:64px; text-align:left; font-size:13px; color:#9a8f78; letter-spacing:.05em; }
-  .yao.moving .lines i { background:var(--red); }
-  .yao.moving .label { color:var(--red); font-weight:600; }
-  .name { font-size:26px; font-weight:600; letter-spacing:.08em; }
-  .trigram { font-size:13px; color:#9a8f78; margin-top:6px; letter-spacing:.1em; }
-  .text {
-    margin-top:14px; padding-top:14px; border-top:1px dashed #e0d8c3;
-    font-size:15px; line-height:1.8; color:#4a4a4a; min-height:28px;
+  header .sub {
+    color: var(--ink-light);
+    font-size: 0.9rem;
+    letter-spacing: 0.15em;
+    margin-top: 6px;
   }
-  .extra {
-    margin-top:12px; padding-top:12px; border-top:1px dashed #e0d8c3;
-    display:flex; flex-direction:column; gap:10px; min-height:30px;
+  header .rule {
+    width: 80px; height: 2px; margin: 14px auto 0;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
   }
-  .extra-row { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; min-height:26px; }
-  .extra-row .label {
-    font-size:12px; color:#9a8f78; letter-spacing:.15em;
-    border:1px solid #d8cfb9; border-radius:999px; padding:2px 10px;
-    white-space:nowrap;
+
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 2px 12px rgba(60,45,20,0.06);
+    padding: 22px 24px;
+    margin-bottom: 20px;
   }
-  .extra-row .glyph {
-    font-family:"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",sans-serif;
-    font-size:22px; color:var(--red); line-height:1;
-  }
-  .extra-row .mname { font-size:15px; font-weight:600; color:#4a4a4a; letter-spacing:.05em; }
-  .extra-row .mno { font-size:12px; color:#9a8f78; }
-  .extra-row.moving-row .mname { color:var(--red); }
-  .extra-row .sub { font-size:12px; color:#a89e8a; letter-spacing:.05em; }
-  .divider { height:1px; background:linear-gradient(90deg,transparent,#e0d8c3,transparent); margin:2px 0; }
+
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
   button {
-    padding:14px 48px; font-size:17px; letter-spacing:.2em; cursor:pointer;
-    border:none; border-radius:999px; background:var(--red); color:#fff;
-    font-family:inherit; transition:transform .1s, opacity .2s;
+    font-family: inherit;
+    font-size: 1rem;
+    letter-spacing: 0.12em;
+    padding: 10px 22px;
+    border-radius: 4px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff8ec;
+    cursor: pointer;
+    transition: all 0.18s ease;
   }
-  button:hover { opacity:.9; }
-  button:active { transform:scale(.97); }
-  button:disabled { background:#c9bfae; cursor:default; }
-  .hint { font-size:12px; color:#a89e8a; }
-  .err { color:var(--red); font-size:13px; margin-top:8px; white-space:pre-wrap; }
+  button:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-soft); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.ghost {
+    background: transparent; color: var(--accent); border-color: var(--accent);
+  }
+  button.ghost:hover:not(:disabled) { background: rgba(139,46,31,0.08); }
+
+  .status {
+    text-align: center;
+    color: var(--ink-light);
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    margin-top: 14px;
+    min-height: 1.7em;
+  }
+  .status strong { color: var(--accent); font-weight: 600; }
+
+  /* 三欄並排網格 */
+  .grid { 
+    display: grid; 
+    grid-template-columns: repeat(3, 1fr); 
+    gap: 16px; 
+  }
+  @media (max-width: 720px) { 
+    .grid { grid-template-columns: 1fr; } 
+  }
+
+  .card-title {
+    font-size: 1rem;
+    letter-spacing: 0.25em;
+    color: var(--ink-light);
+    text-align: center;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    text-indent: 0.25em;
+  }
+
+  /* 爻畫 */
+  .hexagram { display: flex; flex-direction: column-reverse; gap: 10px; align-items: center; padding: 6px 0; }
+  .yao-row {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; max-width: 260px;
+    justify-content: flex-start;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: background 0.2s;
+  }
+  .yao-row.changing { background: rgba(184,148,63,0.16); }
+  .yao-num {
+    width: 1.8em; text-align: right; font-size: 0.75rem;
+    color: var(--ink-light); flex-shrink: 0; letter-spacing: 0.05em;
+  }
+  .yao-mark {
+    flex: 1; height: 14px; display: flex; align-items: center; gap: 8px;
+    justify-content: center; position: relative;
+  }
+  .bar { height: 12px; border-radius: 1.5px; }
+  .bar.yang { width: 100%; background: var(--yang); }
+  .bar.yin { width: 42%; background: var(--yin); }
+  .bar.yin + .bar.yin { margin-left: 16%; }
+  .bar.yin:first-child { margin-right: 16%; }
+  .yao-tag {
+    font-size: 0.72rem; color: var(--accent); flex-shrink: 0;
+    width: 2.8em; letter-spacing: 0.05em;
+  }
+  .yao-tag.dim { color: transparent; }
+  .changing .yao-tag { font-weight: 600; }
+
+  .empty-hint {
+    text-align: center; color: #b3a894; font-size: 0.9rem;
+    padding: 40px 0; letter-spacing: 0.1em;
+  }
+
+  /* 摘要區 */
+  .summary { margin-top: 4px; }
+  .summary-line {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 7px 2px; border-bottom: 1px dashed var(--line);
+    font-size: 0.92rem;
+  }
+  .summary-line:last-child { border-bottom: none; }
+  .summary-line .k { color: var(--ink-light); letter-spacing: 0.1em; flex-shrink: 0; }
+  .summary-line .v { text-align: right; color: var(--ink); }
+  .summary-line .v em { font-style: normal; color: var(--accent); }
+
+  .log {
+    font-size: 0.85rem; color: var(--ink-light);
+    max-height: 180px; overflow-y: auto;
+    background: rgba(216,205,184,0.15);
+    border-radius: 4px; padding: 10px 14px;
+    font-family: "Menlo", "Consolas", monospace;
+    line-height: 1.8;
+  }
+  .log .chg { color: var(--accent); font-weight: 600; }
+
+  .trigram-name { color: var(--gold); font-weight: 600; }
+
+  .footer-note {
+    text-align: center; font-size: 0.8rem; color: #a99d88;
+    margin-top: 26px; letter-spacing: 0.08em;
+  }
 </style>
 </head>
 <body>
+<div class="wrap">
+  <header>
+    <h1>周易蓍筮</h1>
+    <div class="sub">大衍之數五十 · 其用四十有九 · 十八變而成卦</div>
+    <div class="rule"></div>
+  </header>
 
-<h1>易 經 六 十 四 卦</h1>
+  <div class="panel">
+    <div class="controls">
+      <button id="btnOnce">起 一 卦（十八變）</button>
+      <button id="btnStep" class="ghost">逐 爻 揲 蓍</button>
+      <button id="btnReset" class="ghost">重 置</button>
+    </div>
+    <div class="status" id="status">取五十根蓍草，置一以象太極，餘四十九根備用。</div>
+  </div>
 
-<div class="card">
-  <div class="no" id="no"></div>
-  <div class="hexagram" id="hexagram"></div>
-  <div class="name" id="name">靜心起卦</div>
-  <div class="trigram" id="trigram">按下方按鈕，隨機起一卦</div>
-  <div class="text" id="text"></div>
-  <div class="extra" id="extra"></div>
-  <div class="err" id="err"></div>
+  <!-- 三欄並排：本卦、互卦、之卦 -->
+  <div class="grid">
+    <div class="panel">
+      <div class="card-title">本 卦 <span id="benName" class="trigram-name"></span></div>
+      <div id="benHex" class="hexagram"><div class="empty-hint">尚未成卦</div></div>
+    </div>
+    
+    <div class="panel">
+      <div class="card-title">互 卦 <span id="huName" class="trigram-name"></span></div>
+      <div id="huHex" class="hexagram"><div class="empty-hint">尚未成卦</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="card-title">之 卦 <span id="zhiName" class="trigram-name"></span></div>
+      <div id="zhiHex" class="hexagram"><div class="empty-hint">尚無動爻</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="card-title">卦 象 摘 要</div>
+    <div class="summary" id="summary">
+      <div class="empty-hint">成卦後顯示：卦名、動爻、互象與取用提示</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="card-title">揲 蓍 過 程</div>
+    <div class="log" id="log">—</div>
+  </div>
+
+  <div class="footer-note">蓍筮以取象，觀變以明理 · 僅作易學演示</div>
 </div>
 
-<button id="draw">起 一 卦</button>
-<div class="hint">也可按空白鍵起卦</div>
-
 <script>
-/* ============ 64 卦資料 ============
-   [卦名, 卦辭, 上下卦] —— 周易通行本 1~64 */
-const HEX = [
-  ["乾為天","元亨利貞。","乾上乾下"],
-  ["坤為地","元亨，利牝馬之貞。","坤上坤下"],
-  ["水雷屯","元亨利貞，勿用有攸往，利建侯。","坎上震下"],
-  ["山水蒙","亨。匪我求童蒙，童蒙求我。","艮上坎下"],
-  ["水天需","有孚，光亨，貞吉。利涉大川。","坎上乾下"],
-  ["天水訟","有孚，窒惕，中吉，終凶。","乾上坎下"],
-  ["地水師","貞，丈人吉，无咎。","坤上坎下"],
-  ["水地比","吉。原筮元永貞，无咎。","坎上坤下"],
-  ["風天小畜","亨。密雲不雨，自我西郊。","巽上乾下"],
-  ["天澤履","履虎尾，不咥人，亨。","乾上兌下"],
-  ["地天泰","小往大來，吉亨。","坤上乾下"],
-  ["天地否","否之匪人，不利君子貞，大往小來。","乾上坤下"],
-  ["天火同人","同人于野，亨。利涉大川，利君子貞。","乾上離下"],
-  ["火天大有","元亨。","離上乾下"],
-  ["地山謙","亨，君子有終。","坤上艮下"],
-  ["雷地豫","利建侯行師。","震上坤下"],
-  ["澤雷隨","元亨利貞，无咎。","兌上震下"],
-  ["山風蠱","元亨，利涉大川。先甲三日，後甲三日。","艮上巽下"],
-  ["地澤臨","元亨利貞。至于八月有凶。","坤上兌下"],
-  ["風地觀","盥而不薦，有孚顒若。","巽上坤下"],
-  ["火雷噬嗑","亨。利用獄。","離上震下"],
-  ["山火賁","亨。小利有攸往。","艮上離下"],
-  ["山地剝","不利有攸往。","艮上坤下"],
-  ["地雷復","亨。出入无疾，朋來无咎。","坤上震下"],
-  ["天雷无妄","元亨利貞。其匪正有眚，不利有攸往。","乾上震下"],
-  ["山天大畜","利貞。不家食吉，利涉大川。","艮上乾下"],
-  ["山雷頤","貞吉。觀頤，自求口實。","艮上震下"],
-  ["澤風大過","棟橈，利有攸往，亨。","兌上巽下"],
-  ["坎為水","習坎，有孚，維心亨，行有尚。","坎上坎下"],
-  ["離為火","利貞，亨。畜牝牛，吉。","離上離下"],
-  ["澤山咸","亨，利貞，取女吉。","兌上艮下"],
-  ["雷風恆","亨，无咎，利貞，利有攸往。","震上巽下"],
-  ["天山遯","亨，小利貞。","乾上艮下"],
-  ["雷天大壯","利貞。","震上乾下"],
-  ["火地晉","康侯用錫馬蕃庶，晝日三接。","離上坤下"],
-  ["地火明夷","利艱貞。","坤上離下"],
-  ["風火家人","利女貞。","巽上離下"],
-  ["火澤睽","小事吉。","離上兌下"],
-  ["水山蹇","利西南，不利東北。利見大人，貞吉。","坎上艮下"],
-  ["雷水解","利西南。无所往，其來復吉。","震上坎下"],
-  ["山澤損","有孚，元吉，无咎，可貞，利有攸往。","艮上兌下"],
-  ["風雷益","利有攸往，利涉大川。","巽上震下"],
-  ["澤天夬","揚于王庭，孚號有厲。告自邑，不利即戎，利有攸往。","兌上乾下"],
-  ["天風姤","女壯，勿用取女。","乾上巽下"],
-  ["澤地萃","亨。王假有廟，利見大人，亨，利貞。","兌上坤下"],
-  ["地風升","元亨，用見大人，勿恤，南征吉。","坤上巽下"],
-  ["澤水困","亨，貞，大人吉，无咎。有言不信。","兌上坎下"],
-  ["水風井","改邑不改井，无喪无得，往來井井。","坎上巽下"],
-  ["澤火革","己日乃孚，元亨利貞，悔亡。","兌上離下"],
-  ["火風鼎","元吉，亨。","離上巽下"],
-  ["震為雷","亨。震來虩虩，笑言啞啞。","震上震下"],
-  ["艮為山","艮其背，不獲其身；行其庭，不見其人，无咎。","艮上艮下"],
-  ["風山漸","女歸吉，利貞。","巽上艮下"],
-  ["雷澤歸妹","征凶，无攸利。","震上兌下"],
-  ["雷火豐","亨，王假之，勿憂，宜日中。","震上離下"],
-  ["火山旅","小亨，旅貞吉。","離上艮下"],
-  ["巽為風","小亨，利有攸往，利見大人。","巽上巽下"],
-  ["兌為澤","亨，利貞。","兌上兌下"],
-  ["風水渙","亨。王假有廟，利涉大川，利貞。","巽上坎下"],
-  ["水澤節","亨。苦節不可貞。","坎上兌下"],
-  ["風澤中孚","豚魚吉，利涉大川，利貞。","巽上兌下"],
-  ["雷山小過","亨，利貞。可小事，不可大事。","震上艮下"],
-  ["水火既濟","亨小，利貞。初吉終亂。","坎上離下"],
-  ["火水未濟","亨。小狐汔濟，濡其尾，无攸利。","離上坎下"]
-];
-
-/* ============ 八卦對照表 ============
-   自然象／卦名 → 三爻（由上而下，1陽0陰） */
-const XIANG_TO_BITS = {
-  "天":"111", "地":"000", "雷":"100", "風":"011",
-  "水":"010", "火":"101", "山":"001", "澤":"110",
-  "乾":"111", "坤":"000", "震":"100", "巽":"011",
-  "坎":"010", "離":"101", "艮":"001", "兌":"110"
+/* ============================================================
+   一、基礎數據：八卦、六十四卦
+   ============================================================ */
+const TRIGRAMS = {
+  "111": { name: "乾", symbol: "☰", nature: "天" },
+  "110": { name: "兌", symbol: "☱", nature: "澤" },
+  "101": { name: "離", symbol: "☲", nature: "火" },
+  "100": { name: "震", symbol: "☳", nature: "雷" },
+  "011": { name: "巽", symbol: "☴", nature: "風" },
+  "010": { name: "坎", symbol: "☵", nature: "水" },
+  "001": { name: "艮", symbol: "☶", nature: "山" },
+  "000": { name: "坤", symbol: "☷", nature: "地" }
 };
 
-/* 三爻（由上而下）→ 八卦符號／名稱 */
-const BITS_TO_TRIGRAM = {
-  "111": { sym:"☰", name:"乾", xiang:"天" },
-  "000": { sym:"☷", name:"坤", xiang:"地" },
-  "100": { sym:"☳", name:"震", xiang:"雷" },
-  "011": { sym:"☴", name:"巽", xiang:"風" },
-  "010": { sym:"☵", name:"坎", xiang:"水" },
-  "101": { sym:"☲", name:"離", xiang:"火" },
-  "001": { sym:"☶", name:"艮", xiang:"山" },
-  "110": { sym:"☱", name:"兌", xiang:"澤" }
+const HEX_NAMES = {
+  "乾,乾":"乾為天", "坤,坤":"坤為地", "坎,震":"水雷屯", "艮,坎":"山水蒙",
+  "坎,乾":"水天需", "乾,坎":"天水訟", "坤,坎":"地水師", "坎,坤":"水地比",
+  "巽,乾":"風天小畜", "乾,兌":"天澤履", "坤,乾":"地天泰", "乾,坤":"天地否",
+  "乾,離":"天火同人", "離,乾":"火天大有", "坤,艮":"地山謙", "震,坤":"雷地豫",
+  "兌,震":"澤雷隨", "艮,巽":"山風蠱", "坤,兌":"地澤臨", "巽,坤":"風地觀",
+  "離,震":"火雷噬嗑", "艮,離":"山火賁", "艮,坤":"山地剝", "坤,震":"地雷復",
+  "乾,震":"天雷無妄", "艮,乾":"山天大畜", "艮,震":"山雷頤", "兌,巽":"澤風大過",
+  "坎,坎":"坎為水", "離,離":"離為火", "兌,艮":"澤山咸", "震,巽":"雷風恆",
+  "乾,艮":"天山遯", "震,乾":"雷天大壯", "離,坤":"火地晉", "坤,離":"地火明夷",
+  "巽,離":"風火家人", "離,兌":"火澤睽", "坎,艮":"水山蹇", "震,坎":"雷水解",
+  "艮,兌":"山澤損", "巽,震":"風雷益", "兌,乾":"澤天夬", "乾,巽":"天風姤",
+  "兌,坤":"澤地萃", "坤,巽":"地風升", "兌,坎":"澤水困", "坎,巽":"水風井",
+  "兌,離":"澤火革", "離,巽":"火風鼎", "震,震":"震為雷", "艮,艮":"艮為山",
+  "巽,艮":"風山漸", "震,兌":"雷澤歸妹", "震,離":"雷火豐", "離,艮":"火山旅",
+  "巽,巽":"巽為風", "兌,兌":"兌為澤", "巽,坎":"風水渙", "坎,兌":"水澤節",
+  "巽,兌":"風澤中孚", "震,艮":"雷山小過", "坎,離":"水火既濟", "離,坎":"火水未濟"
 };
 
-/* 由卦名解析出「由上而下」的六爻字串 */
-function nameToBits(name) {
-  let upper, lower;
-  if (name.length >= 3 && name[1] === "為") {
-    upper = lower = name[0];
-  } else {
-    upper = name[0]; lower = name[1];
+function hexName(yaos) {
+  const lower = TRIGRAMS[yaos.slice(0,3).join("")];
+  const upper = TRIGRAMS[yaos.slice(3,6).join("")];
+  if (!lower || !upper) return "？";
+  return HEX_NAMES[`${upper.name},${lower.name}`] || `${upper.name}${lower.name}卦`;
+}
+function trigramOf(yaos) {
+  return TRIGRAMS[yaos.join("")] || null;
+}
+
+/* ============================================================
+   二、揲蓍演算
+   ============================================================ */
+function oneChange(total) {
+  const leftMin = 1, leftMax = total - 1;
+  const left = randInt(leftMin, leftMax);
+  const right = total - left;
+
+  const rightAfterGua = right - 1;
+
+  let leftRem = left % 4; if (leftRem === 0) leftRem = 4;
+  let rightRem = rightAfterGua % 4; if (rightRem === 0) rightRem = 4;
+
+  const guaYi = 1;
+  const remainder = guaYi + leftRem + rightRem;
+  const rest = total - remainder;
+  return { total, left, right, guaYi, leftRem, rightRem, remainder, rest };
+}
+
+function threeChanges() {
+  let n = 49;
+  const steps = [];
+  for (let i = 1; i <= 3; i++) {
+    const r = oneChange(n);
+    steps.push(r);
+    n = r.rest;
   }
-  const u = XIANG_TO_BITS[upper];
-  const l = XIANG_TO_BITS[lower];
-  if (!u || !l) throw new Error(`卦名對照失敗：「${name}」(${upper}/${lower})`);
-  return u + l;
+  const value = n / 4;
+  return { steps, finalRest: n, value };
 }
 
-/* 由「由上而下」六爻字串取得 0~63 索引 */
-function bitsToIndex(bitsTopDown) {
-  for (let i = 0; i < HEX.length; i++) {
-    if (nameToBits(HEX[i][0]) === bitsTopDown) return i;
+function yaoInfo(value) {
+  switch (value) {
+    case 9:  return { yang: true,  changing: true,  label: "老陽", num: 9 };
+    case 8:  return { yang: false, changing: false, label: "少陰", num: 8 };
+    case 7:  return { yang: true,  changing: false, label: "少陽", num: 7 };
+    case 6:  return { yang: false, changing: true,  label: "老陰", num: 6 };
+    default: return null;
   }
-  return -1;
 }
 
-/* 由「由上而下」六爻字串取得上下卦資訊 */
-function bitsToTrigrams(bitsTopDown) {
-  const upper = BITS_TO_TRIGRAM[bitsTopDown.slice(0,3)];
-  const lower = BITS_TO_TRIGRAM[bitsTopDown.slice(3,6)];
-  return { upper, lower };
-}
-
-/* 由「由上而下」六爻字串產生八卦符號字串，如 "☵☳" */
-function bitsToSymbols(bitsTopDown) {
-  const t = bitsToTrigrams(bitsTopDown);
-  return `${t.upper.sym}${t.lower.sym}`;
-}
-
-/* 取得某卦「由下而上」的六爻陣列 [第1爻, …, 第6爻] */
-function getLinesBottomUp(name) {
-  return nameToBits(name).split("").reverse().map(Number);
-}
-
-/* 擲三枚銅錢：正3反2，和為 6/7/8/9
-   6=老陰(動)、7=少陽、8=少陰、9=老陽(動) */
-function tossLine() {
-  let sum = 0;
-  for (let i = 0; i < 3; i++) sum += Math.random() < 0.5 ? 3 : 2;
-  return sum;
-}
-
-/* 由本卦「由下而上」六爻取互卦（由上而下 6 字元）
-   下互 = 第2,3,4爻；上互 = 第3,4,5爻 */
-function getHuBitsTopDown(linesBottomUp) {
-  const L = linesBottomUp;
-  const lowerHuBottomUp = [L[1], L[2], L[3]]; // 2,3,4（由下而上）
-  const upperHuBottomUp = [L[2], L[3], L[4]]; // 3,4,5（由下而上）
-  const upperHuTopDown = upperHuBottomUp.slice().reverse().join("");
-  const lowerHuTopDown = lowerHuBottomUp.slice().reverse().join("");
-  return upperHuTopDown + lowerHuTopDown;
-}
+/* ============================================================
+   三、狀態
+   ============================================================ */
+let state = {
+  yaoValues: [],
+  stepsLog: [],
+  busy: false
+};
 
 const $ = id => document.getElementById(id);
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
-/* 渲染六爻：DOM 由下而上（第1爻先），CSS column-reverse 讓第6爻顯示在最上面 */
-function renderHexagram(el, lines, movingSet) {
-  el.innerHTML = "";
-  for (let i = 0; i < 6; i++) {
-    const isYang = lines[i] === 1;
-    const moving = movingSet && movingSet.has(i);
-    const row = document.createElement("div");
-    row.className = "yao " + (isYang ? "yang" : "yin") + (moving ? " moving" : "");
-    const label = document.createElement("div");
-    label.className = "label";
-    label.textContent = `第${i + 1}爻` + (moving ? " ●" : "");
-    const linesBox = document.createElement("div");
-    linesBox.className = "lines";
-    linesBox.innerHTML = isYang ? "<i></i>" : "<i></i><i></i>";
-    row.appendChild(label);
-    row.appendChild(linesBox);
-    el.appendChild(row);
-  }
-}
-
-/* 建立一行 extra-row */
-function makeRow({ label, glyph, mname, mno, sub, className }) {
+/* ============================================================
+   四、渲染
+   ============================================================ */
+function renderYaoRow(info, index, opts = {}) {
   const row = document.createElement("div");
-  row.className = "extra-row" + (className ? " " + className : "");
-  let html = "";
-  if (label) html += `<span class="label">${label}</span>`;
-  if (glyph) html += `<span class="glyph">${glyph}</span>`;
-  if (mname) html += `<span class="mname">${mname}</span>`;
-  if (mno)   html += `<span class="mno">${mno}</span>`;
-  if (sub)   html += `<span class="sub">${sub}</span>`;
-  row.innerHTML = html;
+  row.className = "yao-row" + (info.changing && !opts.plain ? " changing" : "");
+
+  const num = document.createElement("div");
+  num.className = "yao-num";
+  num.textContent = ["初","二","三","四","五","上"][index] || (index+1);
+
+  const mark = document.createElement("div");
+  mark.className = "yao-mark";
+  if (info.yang) {
+    const bar = document.createElement("div");
+    bar.className = "bar yang";
+    mark.appendChild(bar);
+  } else {
+    const b1 = document.createElement("div"); b1.className = "bar yin";
+    const b2 = document.createElement("div"); b2.className = "bar yin";
+    mark.appendChild(b1); mark.appendChild(b2);
+  }
+
+  const tag = document.createElement("div");
+  tag.className = "yao-tag" + ((!info.changing || opts.plain) ? " dim" : "");
+  tag.textContent = info.changing ? info.label : "";
+
+  row.appendChild(num);
+  row.appendChild(mark);
+  row.appendChild(tag);
   return row;
 }
 
-function draw() {
-  $("err").textContent = "";
-  $("draw").disabled = true;
-  $("draw").textContent = "起卦中…";
+function renderHex(container, yaos, plain = false) {
+  container.innerHTML = "";
+  if (!yaos || yaos.length === 0) {
+    container.innerHTML = '<div class="empty-hint">尚未成卦</div>';
+    return;
+  }
+  yaos.forEach((info, i) => {
+    container.appendChild(renderYaoRow(info, i, { plain }));
+  });
+}
 
-  try {
-    /* 1. 擲六次（由下而上：index 0 = 第1爻） */
-    const tosses = [];
-    for (let i = 0; i < 6; i++) tosses.push(tossLine());
+function getBenYaoInfos() {
+  return state.yaoValues.map(v => yaoInfo(v));
+}
 
-    /* 2. 標記動爻（6 老陰、9 老陽） */
-    const moving = new Set();
-    tosses.forEach((v, i) => { if (v === 6 || v === 9) moving.add(i); });
+function getZhiYaoInfos() {
+  return state.yaoValues.map(v => {
+    const info = yaoInfo(v);
+    if (!info) return null;
+    let yang = info.yang;
+    if (info.changing) yang = !yang;
+    return { yang, changing: false, label: "", num: yang ? 7 : 8 };
+  });
+}
 
-    /* 3. 本卦：由下而上 → 由上而下 */
-    const bitsBottomUp = tosses.map(v => (v === 7 || v === 9) ? 1 : 0);
-    const bitsTopDown = bitsBottomUp.slice().reverse().join("");
-    const idx = bitsToIndex(bitsTopDown);
-    if (idx < 0) throw new Error("本卦對照失敗：" + bitsTopDown);
+function getHuYaoInfos(benInfos) {
+  if (benInfos.length !== 6) return [];
+  const benY = benInfos.map(i => i.yang ? "1" : "0");
+  const huLowerY = [benY[1], benY[2], benY[3]];
+  const huUpperY = [benY[2], benY[3], benY[4]];
+  // 互卦六爻：二三四（下互）+ 三四五（上互），重疊三四爻
+  const huSixYao = [huLowerY[0], huLowerY[1], huLowerY[2], huUpperY[1], huUpperY[2], huUpperY[3]];
+  return huSixYao.map(y => ({
+    yang: y === "1",
+    changing: false,
+    label: "",
+    num: y === "1" ? 7 : 8
+  }));
+}
 
-    const hex = HEX[idx];
-    const lines = getLinesBottomUp(hex[0]);
+function renderAll() {
+  const benInfos = getBenYaoInfos();
+  const zhiInfos = getZhiYaoInfos();
+  const huInfos = getHuYaoInfos(benInfos);
 
-    /* 4. 顯示本卦 */
-    $("no").textContent = `第 ${idx + 1} 卦`;
-    renderHexagram($("hexagram"), lines, moving);
-    $("name").textContent = hex[0];
-    $("trigram").textContent = hex[2];
-    $("text").textContent = hex[1];
+  // 本卦
+  renderHex($("benHex"), benInfos);
+  const benY = benInfos.map(i => i.yang ? "1" : "0");
+  $("benName").textContent = benInfos.length === 6 ? hexName(benY) : "";
 
-    /* 5. 互卦：取本卦 2~4（下互）、3~5（上互），不看動爻 */
-    const huBitsTopDown = getHuBitsTopDown(lines);
-    const huIdx = bitsToIndex(huBitsTopDown);
-    if (huIdx < 0) throw new Error("互卦對照失敗：" + huBitsTopDown);
+  // 互卦
+  renderHex($("huHex"), huInfos, true);
+  if (huInfos.length === 6) {
+    const huY = huInfos.map(i => i.yang ? "1" : "0");
+    $("huName").textContent = hexName(huY);
+  } else {
+    $("huName").textContent = "";
+  }
 
-    /* 6. 變卦：動爻翻轉 */
-    const movingArr = [...moving].sort((a, b) => a - b);
-    let changedIdx = -1;
-    let changedBitsTopDown = "";
-    if (movingArr.length > 0) {
-      const changed = lines.slice();
-      movingArr.forEach(i => { changed[i] = changed[i] === 1 ? 0 : 1; });
-      changedBitsTopDown = changed.slice().reverse().join("");
-      changedIdx = bitsToIndex(changedBitsTopDown);
-      if (changedIdx < 0) throw new Error("變卦對照失敗：" + changedBitsTopDown);
-    }
+  // 之卦
+  if (zhiInfos.length === 6 && benInfos.some(i => i.changing)) {
+    renderHex($("zhiHex"), zhiInfos, true);
+    const zhiY = zhiInfos.map(i => i.yang ? "1" : "0");
+    $("zhiName").textContent = hexName(zhiY);
+  } else {
+    $("zhiHex").innerHTML = '<div class="empty-hint">尚無動爻</div>';
+    $("zhiName").textContent = "";
+  }
 
-    /* 7. 組裝 extra 區 */
-    const extra = $("extra");
-    extra.innerHTML = "";
+  renderSummary(benInfos, zhiInfos);
+  renderLog();
+}
 
-    /* 7a. 互卦 */
-    const huT = bitsToTrigrams(huBitsTopDown);
-    extra.appendChild(makeRow({
-      label: "互卦",
-      glyph: bitsToSymbols(huBitsTopDown),
-      mname: HEX[huIdx][0],
-      mno: `第 ${huIdx + 1} 卦`,
-      sub: `上互${huT.upper.name}(${huT.upper.xiang})、下互${huT.lower.name}(${huT.lower.xiang})｜內在歷程`
-    }));
+function renderSummary(benInfos, zhiInfos) {
+  const s = $("summary");
+  if (benInfos.length === 6) {
+    const benY = benInfos.map(i => i.yang ? "1" : "0");
+    const name = hexName(benY);
+    const lower = trigramOf(benY.slice(0,3));
+    const upper = trigramOf(benY.slice(3,6));
+    const changingIdx = benInfos.map((info,i)=>info.changing?i:-1).filter(i=>i>=0);
+    const yaoPos = ["初","二","三","四","五","上"];
+    
+    const changingText = changingIdx.length
+      ? changingIdx.map(i => `第${["一","二","三","四","五","六"][i]}爻（${yaoPos[i]}）${benInfos[i].label}`).join("、")
+      : "無動爻（靜卦）";
 
-    /* 7b. 分隔線 */
-    const div = document.createElement("div");
-    div.className = "divider";
-    extra.appendChild(div);
+    let tip = "";
+    const n = changingIdx.length;
+    if (n === 0) tip = "以本卦卦辭斷。";
+    else if (n === 1) tip = `以本卦第${["一","二","三","四","五","六"][changingIdx[0]]}爻爻辭斷。`;
+    else if (n === 2) tip = "以本卦兩動爻爻辭斷，以上爻為主。";
+    else if (n === 3) tip = "以本卦與之卦卦辭斷，以本卦為主。";
+    else if (n === 4) tip = "以之卦中兩個不變爻爻辭斷，以下爻為主。";
+    else if (n === 5) tip = "以之卦中不變那一爻爻辭斷。";
+    else if (n === 6) tip = (name === "乾為天" || name === "坤為地")
+      ? "六爻皆動：乾用「用九」，坤用「用六」。"
+      : "六爻皆動：以之卦卦辭斷。";
 
-    /* 7c. 動爻 / 靜卦 */
-    if (movingArr.length === 0) {
-      extra.appendChild(makeRow({
-        label: "動爻",
-        mname: "無動爻（靜卦）",
-        sub: "以本卦卦辭斷"
-      }));
-    } else {
-      movingArr.forEach(i => {
-        extra.appendChild(makeRow({
-          label: "動爻",
-          glyph: `${i + 1}`,
-          mname: `第 ${i + 1} 爻`,
-          mno: tosses[i] === 9 ? "老陽 → 變陰" : "老陰 → 變陽",
-          className: "moving-row"
-        }));
-      });
+    // 取互卦上下
+    const huLowerY = [benY[1], benY[2], benY[3]];
+    const huUpperY = [benY[2], benY[3], benY[4]];
+    const huLower = trigramOf(huLowerY);
+    const huUpper = trigramOf(huUpperY);
 
-      /* 7d. 變卦 */
-      const chT = bitsToTrigrams(changedBitsTopDown);
-      extra.appendChild(makeRow({
-        label: "變卦",
-        glyph: bitsToSymbols(changedBitsTopDown),
-        mname: HEX[changedIdx][0],
-        mno: `第 ${changedIdx + 1} 卦`,
-        sub: `上${chT.upper.name}(${chT.upper.xiang})、下${chT.lower.name}(${chT.lower.xiang})｜結果`
-      }));
-    }
-  } catch (e) {
-    console.error(e);
-    $("err").textContent = "起卦失敗：" + e.message;
-  } finally {
-    $("draw").disabled = false;
-    $("draw").textContent = "再 起 一 卦";
+    s.innerHTML = `
+      <div class="summary-line"><span class="k">本卦</span><span class="v"><em>${name}</em>　${upper.symbol}${upper.name}上 ${lower.symbol}${lower.name}下</span></div>
+      <div class="summary-line"><span class="k">互象</span><span class="v">下互 ${huLower?huLower.symbol+huLower.name:"—"}　上互 ${huUpper?huUpper.symbol+huUpper.name:"—"}</span></div>
+      <div class="summary-line"><span class="k">動爻</span><span class="v">${changingText}</span></div>
+      <div class="summary-line"><span class="k">之卦</span><span class="v">${zhiInfos.length===6 && changingIdx.length ? (()=>{const zy=zhiInfos.map(i=>i.yang?"1":"0");return "<em>"+hexName(zy)+"</em>";})() : "—"}</span></div>
+      <div class="summary-line"><span class="k">取用</span><span class="v">${tip}</span></div>
+    `;
+  } else {
+    s.innerHTML = '<div class="empty-hint">成卦後顯示：卦名、動爻、互象與取用提示</div>';
   }
 }
 
-$("draw").addEventListener("click", draw);
+function renderLog() {
+  const log = $("log");
+  if (!state.stepsLog.length) { log.textContent = "—"; return; }
+  const yaoPos = ["初","二","三","四","五","上"];
+  const lines = [];
+  state.stepsLog.forEach((entry, idx) => {
+    lines.push(`【第${["一","二","三","四","五","六"][idx]}爻 · ${yaoPos[idx]}】`);
+    entry.steps.forEach((r, si) => {
+      lines.push(`  第${["一","二","三"][si]}變：${r.total} 分左右 ${r.left}+${r.right}，掛一，左餘${r.leftRem}、右餘${r.rightRem}，歸奇${r.remainder}，餘 ${r.rest}`);
+    });
+    const info = yaoInfo(entry.value);
+    lines.push(`  → 餘 ${entry.finalRest}，除以四得 <span class="chg">${entry.value}（${info.label}${info.changing?"·動":""}）</span>`);
+  });
+  log.innerHTML = lines.join("<br>");
+}
 
-/* 空白鍵起卦：避免按鈕/輸入框聚焦時重複觸發 */
-document.addEventListener("keydown", e => {
-  if (e.code !== "Space") return;
-  const tag = document.activeElement && document.activeElement.tagName;
-  if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA") return;
-  e.preventDefault();
-  if (!$("draw").disabled) draw();
+/* ============================================================
+   五、操作
+   ============================================================ */
+function resetAll() {
+  state = { yaoValues: [], stepsLog: [], busy: false };
+  $("status").textContent = "取五十根蓍草，置一以象太極，餘四十九根備用。";
+  $("btnOnce").disabled = false;
+  $("btnStep").disabled = false;
+  renderAll();
+}
+
+function doOneYao() {
+  const result = threeChanges();
+  state.stepsLog.push(result);
+  state.yaoValues.push(result.value);
+  renderAll();
+  const info = yaoInfo(result.value);
+  const yaoPos = ["初","二","三","四","五","上"][state.yaoValues.length - 1];
+  $("status").innerHTML = `第 <strong>${state.yaoValues.length}</strong> 爻（${yaoPos}）成：<strong>${result.value}</strong>（${info.label}${info.changing ? "·動" : ""}）`;
+}
+
+async function runAll() {
+  if (state.busy) return;
+  state.busy = true;
+  $("btnOnce").disabled = true;
+  $("btnStep").disabled = true;
+  resetAll();
+  state.busy = true;
+  $("btnOnce").disabled = true;
+  $("btnStep").disabled = true;
+  for (let i = 0; i < 6; i++) {
+    doOneYao();
+    await sleep(420);
+  }
+  const benInfos = getBenYaoInfos();
+  const benY = benInfos.map(i => i.yang ? "1" : "0");
+  const n = benInfos.filter(i => i.changing).length;
+  $("status").innerHTML = `十八變畢，成卦 <strong>${hexName(benY)}</strong>${n ? `，${n} 爻動` : "，靜卦"}。`;
+  state.busy = false;
+  $("btnOnce").disabled = false;
+  $("btnStep").disabled = state.yaoValues.length >= 6;
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ============================================================
+   六、事件綁定
+   ============================================================ */
+$("btnOnce").addEventListener("click", runAll);
+
+$("btnStep").addEventListener("click", () => {
+  if (state.yaoValues.length >= 6) return;
+  doOneYao();
+  if (state.yaoValues.length >= 6) {
+    const benInfos = getBenYaoInfos();
+    const benY = benInfos.map(i => i.yang ? "1" : "0");
+    const n = benInfos.filter(i => i.changing).length;
+    $("status").innerHTML = `十八變畢，成卦 <strong>${hexName(benY)}</strong>${n ? `，${n} 爻動` : "，靜卦"}。`;
+    $("btnStep").disabled = true;
+  }
 });
+
+$("btnReset").addEventListener("click", resetAll);
+
+renderAll();
 </script>
 </body>
 </html>
