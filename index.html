@@ -1,556 +1,493 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>周易蓍筮模擬器 · 大衍之數</title>
+<title>周易蓍筮 · 六十四卦速查</title>
 <style>
-  :root {
-    --bg: #f7f4ed;
-    --paper: #fffdf8;
-    --ink: #2c2416;
-    --ink-light: #6b5d4a;
-    --accent: #8b2e1f;
-    --accent-soft: #c0604a;
-    --gold: #b8943f;
-    --line: #d8cdb8;
-    --yang: #8b2e1f;
-    --yin: #2c2416;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Songti SC", "Noto Serif CJK TC", "Source Han Serif TC", "PMingLiU", serif;
-    background: var(--bg);
-    background-image: radial-gradient(circle at 20% 10%, #efe9dc 0%, transparent 40%),
-                      radial-gradient(circle at 80% 90%, #efe9dc 0%, transparent 40%);
-    color: var(--ink);
-    min-height: 100vh;
-    padding: 32px 16px 64px;
-    line-height: 1.7;
-  }
-  .wrap { max-width: 980px; margin: 0 auto; }
-  header { text-align: center; margin-bottom: 28px; }
-  header h1 {
-    font-size: 2rem;
-    letter-spacing: 0.3em;
-    font-weight: 600;
-    color: var(--ink);
-    text-indent: 0.3em;
-  }
-  header .sub {
-    color: var(--ink-light);
-    font-size: 0.9rem;
-    letter-spacing: 0.15em;
-    margin-top: 6px;
-  }
-  header .rule {
-    width: 80px; height: 2px; margin: 14px auto 0;
-    background: linear-gradient(90deg, transparent, var(--gold), transparent);
-  }
-
-  .panel {
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    box-shadow: 0 2px 12px rgba(60,45,20,0.06);
-    padding: 22px 24px;
-    margin-bottom: 20px;
-  }
-
-  .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
-  button {
-    font-family: inherit;
-    font-size: 1rem;
-    letter-spacing: 0.12em;
-    padding: 10px 22px;
-    border-radius: 4px;
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: #fff8ec;
-    cursor: pointer;
-    transition: all 0.18s ease;
-  }
-  button:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-soft); }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-  button.ghost {
-    background: transparent; color: var(--accent); border-color: var(--accent);
-  }
-  button.ghost:hover:not(:disabled) { background: rgba(139,46,31,0.08); }
-
-  .status {
-    text-align: center;
-    color: var(--ink-light);
-    font-size: 0.95rem;
-    letter-spacing: 0.08em;
-    margin-top: 14px;
-    min-height: 1.7em;
-  }
-  .status strong { color: var(--accent); font-weight: 600; }
-
-  /* 三欄並排網格 */
-  .grid { 
-    display: grid; 
-    grid-template-columns: repeat(3, 1fr); 
-    gap: 16px; 
-  }
-  @media (max-width: 720px) { 
-    .grid { grid-template-columns: 1fr; } 
-  }
-
-  .card-title {
-    font-size: 1rem;
-    letter-spacing: 0.25em;
-    color: var(--ink-light);
-    text-align: center;
-    padding-bottom: 10px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid var(--line);
-    text-indent: 0.25em;
-  }
-
-  /* 爻畫 */
-  .hexagram { display: flex; flex-direction: column-reverse; gap: 10px; align-items: center; padding: 6px 0; }
-  .yao-row {
-    display: flex; align-items: center; gap: 10px;
-    width: 100%; max-width: 260px;
-    justify-content: flex-start;
-    padding: 2px 4px;
-    border-radius: 4px;
-    transition: background 0.2s;
-  }
-  .yao-row.changing { background: rgba(184,148,63,0.16); }
-  .yao-num {
-    width: 1.8em; text-align: right; font-size: 0.75rem;
-    color: var(--ink-light); flex-shrink: 0; letter-spacing: 0.05em;
-  }
-  .yao-mark {
-    flex: 1; height: 14px; display: flex; align-items: center; gap: 8px;
-    justify-content: center; position: relative;
-  }
-  .bar { height: 12px; border-radius: 1.5px; }
-  .bar.yang { width: 100%; background: var(--yang); }
-  .bar.yin { width: 42%; background: var(--yin); }
-  .bar.yin + .bar.yin { margin-left: 16%; }
-  .bar.yin:first-child { margin-right: 16%; }
-  .yao-tag {
-    font-size: 0.72rem; color: var(--accent); flex-shrink: 0;
-    width: 2.8em; letter-spacing: 0.05em;
-  }
-  .yao-tag.dim { color: transparent; }
-  .changing .yao-tag { font-weight: 600; }
-
-  .empty-hint {
-    text-align: center; color: #b3a894; font-size: 0.9rem;
-    padding: 40px 0; letter-spacing: 0.1em;
-  }
-
-  /* 摘要區 */
-  .summary { margin-top: 4px; }
-  .summary-line {
-    display: flex; justify-content: space-between; gap: 12px;
-    padding: 7px 2px; border-bottom: 1px dashed var(--line);
-    font-size: 0.92rem;
-  }
-  .summary-line:last-child { border-bottom: none; }
-  .summary-line .k { color: var(--ink-light); letter-spacing: 0.1em; flex-shrink: 0; }
-  .summary-line .v { text-align: right; color: var(--ink); }
-  .summary-line .v em { font-style: normal; color: var(--accent); }
-
-  .log {
-    font-size: 0.85rem; color: var(--ink-light);
-    max-height: 180px; overflow-y: auto;
-    background: rgba(216,205,184,0.15);
-    border-radius: 4px; padding: 10px 14px;
-    font-family: "Menlo", "Consolas", monospace;
-    line-height: 1.8;
-  }
-  .log .chg { color: var(--accent); font-weight: 600; }
-
-  .trigram-name { color: var(--gold); font-weight: 600; }
-
-  .footer-note {
-    text-align: center; font-size: 0.8rem; color: #a99d88;
-    margin-top: 26px; letter-spacing: 0.08em;
-  }
+  :root{--bg:#f7f4ed;--paper:#fffdf8;--ink:#2c2416;--ink-light:#6b5d4a;--accent:#8b2e1f;--gold:#b8943f;--line:#d8cdb8;--yang:#8b2e1f;--yin:#2c2416;--accent2:#8b5e3c;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Songti SC","Noto Serif CJK TC","Noto Serif TC",serif;background:var(--bg);color:var(--ink);padding:24px 14px 40px;line-height:1.7}
+  .wrap{max-width:1100px;margin:0 auto}
+  header{text-align:center;margin-bottom:18px}
+  h1{font-size:2rem;letter-spacing:.3em;font-weight:600}
+  .sub{color:var(--ink-light);font-size:.9rem;letter-spacing:.15em;margin-top:6px}
+  .rule{width:80px;height:2px;margin:14px auto 0;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  /* tabs */
+  .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:18px}
+  .tab-btn{font-family:inherit;font-size:1rem;letter-spacing:.15em;padding:10px 26px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+  .tab-btn.active{background:var(--accent);color:#fff}
+  .tab-page{display:none} .tab-page.active{display:block}
+  /* simulator (file1) */
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 12px rgba(60,45,20,.06);padding:22px 24px;margin-bottom:20px}
+  .controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .controls button, .view-btn{font-family:inherit;font-size:1rem;letter-spacing:.1em;padding:10px 20px;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;transition:.2s}
+  .controls button:hover:not(:disabled),.view-btn:hover{background:#a13a2a}
+  .controls button:disabled{opacity:.5;cursor:not-allowed}
+  .controls button.ghost{background:transparent;color:var(--accent)}
+  .controls button.ghost:hover:not(:disabled){background:rgba(139,46,31,.08)}
+  .status{text-align:center;color:var(--ink-light);font-size:.95rem;margin-top:14px;min-height:1.7em}
+  .status strong{color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card-title{font-size:1rem;letter-spacing:.25em;color:var(--ink-light);text-align:center;padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+  .trigram-name{color:var(--gold);font-weight:600}
+  .hexagram{display:flex;flex-direction:column-reverse;gap:8px;align-items:center;padding:6px 0;min-height:160px;justify-content:center}
+  .yao-row{display:flex;align-items:center;gap:10px;width:100%;max-width:260px;padding:2px 4px;border-radius:4px}
+  .yao-row.changing{background:rgba(184,148,63,.16)}
+  .yao-num{width:1.8em;text-align:right;font-size:.75rem;color:var(--ink-light)}
+  .yao-mark{flex:1;height:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .bar{height:12px;border-radius:1.5px} .bar.yang{width:100%;background:var(--yang)} .bar.yin{width:42%;background:var(--yin)} .bar.yin+.bar.yin{margin-left:16%}
+  .yao-tag{font-size:.72rem;color:var(--accent);width:2.8em} .yao-tag.dim{color:transparent}
+  .empty-hint{text-align:center;color:#b3a894;font-size:.9rem;padding:40px 0;letter-spacing:.1em}
+  .hex-desc{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.85rem;color:var(--ink-light);text-align:justify}
+  .hex-desc strong{color:var(--ink)}
+  .summary-line{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px dashed var(--line);font-size:.92rem}
+  .summary-line:last-child{border-bottom:none} .summary-line .k{color:var(--ink-light)} .summary-line .v{text-align:right} .summary-line .v em{color:var(--accent);font-style:normal}
+  .log{font-size:.85rem;color:var(--ink-light);max-height:180px;overflow-y:auto;background:rgba(216,205,184,.15);border-radius:4px;padding:10px 14px;font-family:monospace;line-height:1.8}
+  .log .chg{color:var(--accent);font-weight:600}
+  .view-wrap{text-align:center;margin-top:14px}
+  /* lookup (file2, renamed) */
+  .lookup-sub{text-align:center;color:#7a6a52;font-size:.85rem;margin-bottom:12px}
+  .gua-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px;max-width:1100px;margin:0 auto 14px}
+  .gua-grid button{padding:5px 2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer;font-family:inherit;font-size:.92rem;line-height:1.25;transition:.15s}
+  .gua-grid button:hover{background:#f0e8d8;border-color:var(--accent2)}
+  .gua-grid button.active{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .gua-grid button .num{display:block;font-size:.62rem;line-height:1.1;color:#a08c6e} .gua-grid button.active .num{color:#f0e0c8}
+  .lookup-panel{max-width:900px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px 24px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+  .lookup-panel h2{margin:0 0 2px;font-size:1.4rem;letter-spacing:.1em}
+  .lookup-panel .meta{color:#7a6a52;font-size:.9rem;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  .lyao{display:grid;grid-template-columns:60px 1fr;gap:12px;padding:10px 0;border-top:1px dashed var(--line)}
+  .lyao:first-of-type{border-top:none} .lyao.changing{background:rgba(184,148,63,.16);border-radius:6px;padding-left:8px}
+  .lyao .pos{font-weight:700;color:var(--accent2);font-size:.95rem} .lyao .pos .dong{font-size:.7rem;color:var(--accent);margin-left:4px}
+  .lyao .ci{font-size:1rem} .lyao .ci .text{font-weight:600} .lyao .ci .mean{color:#5a4c38;font-size:.9rem;margin-top:4px}
+  .placeholder{text-align:center;color:#9a8a72;padding:40px 0}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>周易蓍筮</h1>
-    <div class="sub">大衍之數五十 · 其用四十有九 · 十八變而成卦</div>
-    <div class="rule"></div>
-  </header>
+<header><h1>周易蓍筮</h1><div class="sub">大衍之數五十 · 其用四十有九 · 十八變而成卦</div><div class="rule"></div></header>
 
-  <div class="panel">
-    <div class="controls">
-      <button id="btnOnce">起 一 卦（十八變）</button>
-      <button id="btnStep" class="ghost">逐 爻 揲 蓍</button>
-      <button id="btnReset" class="ghost">重 置</button>
-    </div>
-    <div class="status" id="status">取五十根蓍草，置一以象太極，餘四十九根備用。</div>
-  </div>
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="tab-divine">起 卦</button>
+  <button class="tab-btn" data-tab="tab-lookup">查 卦 · 六爻速查</button>
+</nav>
 
-  <!-- 三欄並排：本卦、互卦、之卦 -->
+<!-- 起卦頁 -->
+<section id="tab-divine" class="tab-page active">
+  <div class="panel"><div class="controls">
+    <button id="btnOnce">起 一 卦（十八變）</button>
+    <button id="btnStep" class="ghost">逐 爻 揲 蓍</button>
+    <button id="btnReset" class="ghost">重 置</button>
+  </div><div class="status" id="status">取五十根蓍草，置一以象太極，餘四十九根備用。</div></div>
   <div class="grid">
-    <div class="panel">
-      <div class="card-title">本 卦 <span id="benName" class="trigram-name"></span></div>
-      <div id="benHex" class="hexagram"><div class="empty-hint">尚未成卦</div></div>
-    </div>
-    
-    <div class="panel">
-      <div class="card-title">互 卦 <span id="huName" class="trigram-name"></span></div>
-      <div id="huHex" class="hexagram"><div class="empty-hint">尚未成卦</div></div>
-    </div>
-
-    <div class="panel">
-      <div class="card-title">之 卦 <span id="zhiName" class="trigram-name"></span></div>
-      <div id="zhiHex" class="hexagram"><div class="empty-hint">尚無動爻</div></div>
-    </div>
+    <div class="panel"><div class="card-title">本 卦 <span id="benName" class="trigram-name"></span></div><div id="benHex" class="hexagram"><div class="empty-hint">尚未成卦</div></div><div class="hex-desc" id="benDesc"></div></div>
+    <div class="panel"><div class="card-title">互 卦 <span id="huName" class="trigram-name"></span></div><div id="huHex" class="hexagram"><div class="empty-hint">尚未成卦</div></div><div class="hex-desc" id="huDesc"></div></div>
+    <div class="panel"><div class="card-title">之 卦 <span id="zhiName" class="trigram-name"></span></div><div id="zhiHex" class="hexagram"><div class="empty-hint">尚無動爻</div></div><div class="hex-desc" id="zhiDesc"></div></div>
   </div>
+  <div class="panel"><div class="card-title">卦 象 摘 要</div><div class="summary" id="summary"><div class="empty-hint">成卦後顯示</div></div><div class="view-wrap" id="viewWrap"></div></div>
+  <div class="panel"><div class="card-title">揲 蓍 過 程</div><div class="log" id="log">—</div></div>
+</section>
 
-  <div class="panel">
-    <div class="card-title">卦 象 摘 要</div>
-    <div class="summary" id="summary">
-      <div class="empty-hint">成卦後顯示：卦名、動爻、互象與取用提示</div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="card-title">揲 蓍 過 程</div>
-    <div class="log" id="log">—</div>
-  </div>
-
-  <div class="footer-note">蓍筮以取象，觀變以明理 · 僅作易學演示</div>
+<!-- 查卦頁 -->
+<section id="tab-lookup" class="tab-page">
+  <div class="lookup-sub">點擊卦名，查看六爻爻辭與白話意思（由下往上：初→上） · 動爻會以底色標示</div>
+  <div class="gua-grid" id="grid"></div>
+  <div class="lookup-panel" id="panel"><div class="placeholder">請先點擊上方任一卦，或在「起卦」成卦後按「查看本卦爻辭」。</div></div>
+</section>
 </div>
 
 <script>
-/* ============================================================
-   一、基礎數據：八卦、六十四卦
-   ============================================================ */
+
+// 三畫卦（自下而上）
 const TRIGRAMS = {
-  "111": { name: "乾", symbol: "☰", nature: "天" },
-  "110": { name: "兌", symbol: "☱", nature: "澤" },
-  "101": { name: "離", symbol: "☲", nature: "火" },
-  "100": { name: "震", symbol: "☳", nature: "雷" },
-  "011": { name: "巽", symbol: "☴", nature: "風" },
-  "010": { name: "坎", symbol: "☵", nature: "水" },
-  "001": { name: "艮", symbol: "☶", nature: "山" },
-  "000": { name: "坤", symbol: "☷", nature: "地" }
+  "111": { name: "乾", symbol: "☰" }, "110": { name: "兌", symbol: "☱" },
+  "101": { name: "離", symbol: "☲" }, "100": { name: "震", symbol: "☳" },
+  "011": { name: "巽", symbol: "☴" }, "010": { name: "坎", symbol: "☵" },
+  "001": { name: "艮", symbol: "☶" }, "000": { name: "坤", symbol: "☷" }
 };
 
-const HEX_NAMES = {
-  "乾,乾":"乾為天", "坤,坤":"坤為地", "坎,震":"水雷屯", "艮,坎":"山水蒙",
-  "坎,乾":"水天需", "乾,坎":"天水訟", "坤,坎":"地水師", "坎,坤":"水地比",
-  "巽,乾":"風天小畜", "乾,兌":"天澤履", "坤,乾":"地天泰", "乾,坤":"天地否",
-  "乾,離":"天火同人", "離,乾":"火天大有", "坤,艮":"地山謙", "震,坤":"雷地豫",
-  "兌,震":"澤雷隨", "艮,巽":"山風蠱", "坤,兌":"地澤臨", "巽,坤":"風地觀",
-  "離,震":"火雷噬嗑", "艮,離":"山火賁", "艮,坤":"山地剝", "坤,震":"地雷復",
-  "乾,震":"天雷無妄", "艮,乾":"山天大畜", "艮,震":"山雷頤", "兌,巽":"澤風大過",
-  "坎,坎":"坎為水", "離,離":"離為火", "兌,艮":"澤山咸", "震,巽":"雷風恆",
-  "乾,艮":"天山遯", "震,乾":"雷天大壯", "離,坤":"火地晉", "坤,離":"地火明夷",
-  "巽,離":"風火家人", "離,兌":"火澤睽", "坎,艮":"水山蹇", "震,坎":"雷水解",
-  "艮,兌":"山澤損", "巽,震":"風雷益", "兌,乾":"澤天夬", "乾,巽":"天風姤",
-  "兌,坤":"澤地萃", "坤,巽":"地風升", "兌,坎":"澤水困", "坎,巽":"水風井",
-  "兌,離":"澤火革", "離,巽":"火風鼎", "震,震":"震為雷", "艮,艮":"艮為山",
-  "巽,艮":"風山漸", "震,兌":"雷澤歸妹", "震,離":"雷火豐", "離,艮":"火山旅",
-  "巽,巽":"巽為風", "兌,兌":"兌為澤", "巽,坎":"風水渙", "坎,兌":"水澤節",
-  "巽,兌":"風澤中孚", "震,艮":"雷山小過", "坎,離":"水火既濟", "離,坎":"火水未濟"
+// 六十四卦資料，鍵為「上卦名,下卦名」
+const HEX_DATA = {
+  "乾,乾": { name:"乾為天", guaci:"元亨利貞。", desc:"剛健中正，自強不息。" },
+  "坤,坤": { name:"坤為地", guaci:"元亨，利牝馬之貞。", desc:"柔順包容，厚德載物。" },
+  "坎,震": { name:"水雷屯", guaci:"元亨利貞，勿用有攸往。", desc:"萬物始生，艱難險阻。" },
+  "艮,坎": { name:"山水蒙", guaci:"亨。匪我求童蒙。", desc:"蒙昧未開，需啟蒙教育。" },
+  "坎,乾": { name:"水天需", guaci:"有孚，光亨，貞吉。", desc:"等待時機，蓄勢待發。" },
+  "乾,坎": { name:"天水訟", guaci:"有孚，窒惕，中吉終凶。", desc:"爭訟紛爭，宜和解退讓。" },
+  "坤,坎": { name:"地水師", guaci:"貞，丈人吉，無咎。", desc:"興師動眾，需正義與紀律。" },
+  "坎,坤": { name:"水地比", guaci:"吉。原筮，元永貞。", desc:"親比互助，團結一致。" },
+  "巽,乾": { name:"風天小畜", guaci:"亨。密雲不雨。", desc:"小有積蓄，力量不足。" },
+  "乾,兌": { name:"天澤履", guaci:"履虎尾，不咥人，亨。", desc:"如履虎尾，小心翼翼。" },
+  "坤,乾": { name:"地天泰", guaci:"小往大來，吉亨。", desc:"天地交泰，萬事順遂。" },
+  "乾,坤": { name:"天地否", guaci:"否之匪人，不利君子貞。", desc:"天地不交，閉塞不通。" },
+  "乾,離": { name:"天火同人", guaci:"同人于野，亨。", desc:"和同於人，志同道合。" },
+  "離,乾": { name:"火天大有", guaci:"元亨。", desc:"大有收穫，盛大豐有。" },
+  "坤,艮": { name:"地山謙", guaci:"亨，君子有終。", desc:"謙虛謹慎，卑以自牧。" },
+  "震,坤": { name:"雷地豫", guaci:"利建侯行師。", desc:"安樂愉悅，順勢而動。" },
+  "兌,震": { name:"澤雷隨", guaci:"元亨利貞，無咎。", desc:"隨機應變，順從時勢。" },
+  "艮,巽": { name:"山風蠱", guaci:"元亨，利涉大川。", desc:"積弊生蠱，需大力整治。" },
+  "坤,兌": { name:"地澤臨", guaci:"元亨利貞。", desc:"居高臨下，督導視察。" },
+  "巽,坤": { name:"風地觀", guaci:"盥而不薦，有孚顒若。", desc:"觀察觀摩，靜觀其變。" },
+  "離,震": { name:"火雷噬嗑", guaci:"亨。利用獄。", desc:"咬合障礙，需明斷刑法。" },
+  "艮,離": { name:"山火賁", guaci:"亨。小利有攸往。", desc:"文飾美化，外表光鮮。" },
+  "艮,坤": { name:"山地剝", guaci:"不利有攸往。", desc:"剝落侵蝕，小人得勢。" },
+  "坤,震": { name:"地雷復", guaci:"亨。七日來復。", desc:"一陽來復，生機初現。" },
+  "乾,震": { name:"天雷無妄", guaci:"元亨利貞。", desc:"真實無妄，不虛偽。" },
+  "艮,乾": { name:"山天大畜", guaci:"利貞，不家食吉。", desc:"大有積蓄，蓄養賢能。" },
+  "艮,震": { name:"山雷頤", guaci:"貞吉。觀頤。", desc:"頤養之道，自食其力。" },
+  "兌,巽": { name:"澤風大過", guaci:"棟橈，利有攸往。", desc:"陽剛過盛，負擔過重。" },
+  "坎,坎": { name:"坎為水", guaci:"習坎，有孚，維心亨。", desc:"重重險阻，水流不息。" },
+  "離,離": { name:"離為火", guaci:"利貞，亨。", desc:"光明附麗，柔順依附。" },
+  "兌,艮": { name:"澤山咸", guaci:"亨，利貞，取女吉。", desc:"感應相通，男女相悅。" },
+  "震,巽": { name:"雷風恆", guaci:"亨，無咎，利貞。", desc:"恆久不變，持之以恆。" },
+  "乾,艮": { name:"天山遯", guaci:"亨，小利貞。", desc:"退避隱藏，明哲保身。" },
+  "震,乾": { name:"雷天大壯", guaci:"利貞。", desc:"陽剛壯盛，聲勢浩大。" },
+  "離,坤": { name:"火地晉", guaci:"康侯用錫馬蕃庶。", desc:"晉升前進，光明磊落。" },
+  "坤,離": { name:"地火明夷", guaci:"利艱貞。", desc:"光明受損，韜光養晦。" },
+  "巽,離": { name:"風火家人", guaci:"利女貞。", desc:"家庭和睦，各守其位。" },
+  "離,兌": { name:"火澤睽", guaci:"小事吉。", desc:"乖離背違，意見不合。" },
+  "坎,艮": { name:"水山蹇", guaci:"利西南，不利東北。", desc:"艱難險阻，寸步難行。" },
+  "震,坎": { name:"雷水解", guaci:"利西南。", desc:"解除困難，化險為夷。" },
+  "艮,兌": { name:"山澤損", guaci:"有孚，元吉，無咎。", desc:"減損奉上，先損後益。" },
+  "巽,震": { name:"風雷益", guaci:"利有攸往，利涉大川。", desc:"增益受益，損上益下。" },
+  "兌,乾": { name:"澤天夬", guaci:"揚于王庭，孚號有厲。", desc:"決斷清除，剛毅果決。" },
+  "乾,巽": { name:"天風姤", guaci:"女壯，勿用取女。", desc:"不期而遇，陰氣漸長。" },
+  "兌,坤": { name:"澤地萃", guaci:"亨。王假有廟。", desc:"聚集薈萃，人才濟濟。" },
+  "坤,巽": { name:"地風升", guaci:"元亨，用見大人。", desc:"上升發展，步步高升。" },
+  "兌,坎": { name:"澤水困", guaci:"亨，貞，大人吉。", desc:"困境重重，窮困潦倒。" },
+  "坎,巽": { name:"水風井", guaci:"改邑不改井。", desc:"井養不窮，惠及眾人。" },
+  "兌,離": { name:"澤火革", guaci:"己日乃孚，元亨利貞。", desc:"變革除舊，順應天時。" },
+  "離,巽": { name:"火風鼎", guaci:"元吉，亨。", desc:"鼎新革故，穩定政局。" },
+  "震,震": { name:"震為雷", guaci:"亨。震來虩虩。", desc:"震動驚懼，臨危不亂。" },
+  "艮,艮": { name:"艮為山", guaci:"艮其背，無咎。", desc:"適可而止，靜止安寧。" },
+  "巽,艮": { name:"風山漸", guaci:"女歸吉，利貞。", desc:"循序漸進，穩步發展。" },
+  "震,兌": { name:"雷澤歸妹", guaci:"征凶，無攸利。", desc:"少女出嫁，急於求成。" },
+  "震,離": { name:"雷火豐", guaci:"亨，王假之。", desc:"豐盛盛大，如日中天。" },
+  "離,艮": { name:"火山旅", guaci:"小亨，旅貞吉。", desc:"旅行在外，孤獨不安。" },
+  "巽,巽": { name:"巽為風", guaci:"小亨，利有攸往。", desc:"謙遜順從，隨風而入。" },
+  "兌,兌": { name:"兌為澤", guaci:"亨，利貞。", desc:"喜悅和樂，溝通交流。" },
+  "巽,坎": { name:"風水渙", guaci:"亨。王假有廟。", desc:"渙散離析，需凝聚人心。" },
+  "坎,兌": { name:"水澤節", guaci:"亨。苦節不可貞。", desc:"節制適度，不可過分。" },
+  "巽,兌": { name:"風澤中孚", guaci:"豚魚吉，利涉大川。", desc:"誠信中正，以誠感人。" },
+  "震,艮": { name:"雷山小過", guaci:"亨，利貞，可小事。", desc:"小有過越，適可而止。" },
+  "坎,離": { name:"水火既濟", guaci:"亨小，利貞。", desc:"大功告成，水火相濟。" },
+  "離,坎": { name:"火水未濟", guaci:"亨。小狐汔濟。", desc:"尚未成功，仍需努力。" }
 };
 
-function hexName(yaos) {
+function getHexData(yaos) {
   const lower = TRIGRAMS[yaos.slice(0,3).join("")];
   const upper = TRIGRAMS[yaos.slice(3,6).join("")];
-  if (!lower || !upper) return "？";
-  return HEX_NAMES[`${upper.name},${lower.name}`] || `${upper.name}${lower.name}卦`;
+  if (!lower || !upper) return { name: "？", guaci: "", desc: "" };
+  return HEX_DATA[`${upper.name},${lower.name}`] || { name: `${upper.name}${lower.name}卦`, guaci: "", desc: "" };
 }
-function trigramOf(yaos) {
-  return TRIGRAMS[yaos.join("")] || null;
-}
+function hexName(yaos) { return getHexData(yaos).name; }
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
-/* ============================================================
-   二、揲蓍演算
-   ============================================================ */
 function oneChange(total) {
-  const leftMin = 1, leftMax = total - 1;
-  const left = randInt(leftMin, leftMax);
+  const left = randInt(1, total - 1);
   const right = total - left;
-
-  const rightAfterGua = right - 1;
-
   let leftRem = left % 4; if (leftRem === 0) leftRem = 4;
-  let rightRem = rightAfterGua % 4; if (rightRem === 0) rightRem = 4;
-
-  const guaYi = 1;
-  const remainder = guaYi + leftRem + rightRem;
-  const rest = total - remainder;
-  return { total, left, right, guaYi, leftRem, rightRem, remainder, rest };
+  let rightRem = (right - 1) % 4; if (rightRem === 0) rightRem = 4;
+  const remainder = 1 + leftRem + rightRem;
+  return { total, left, right, guaYi: 1, leftRem, rightRem, remainder, rest: total - remainder };
 }
 
 function threeChanges() {
   let n = 49;
   const steps = [];
-  for (let i = 1; i <= 3; i++) {
-    const r = oneChange(n);
-    steps.push(r);
-    n = r.rest;
-  }
-  const value = n / 4;
-  return { steps, finalRest: n, value };
+  for (let i = 1; i <= 3; i++) { const r = oneChange(n); steps.push(r); n = r.rest; }
+  return { steps, finalRest: n, value: n / 4 };
 }
 
 function yaoInfo(value) {
   switch (value) {
-    case 9:  return { yang: true,  changing: true,  label: "老陽", num: 9 };
-    case 8:  return { yang: false, changing: false, label: "少陰", num: 8 };
-    case 7:  return { yang: true,  changing: false, label: "少陽", num: 7 };
-    case 6:  return { yang: false, changing: true,  label: "老陰", num: 6 };
+    case 9:  return { yang: true,  changing: true,  label: "老陽" };
+    case 8:  return { yang: false, changing: false, label: "少陰" };
+    case 7:  return { yang: true,  changing: false, label: "少陽" };
+    case 6:  return { yang: false, changing: true,  label: "老陰" };
     default: return null;
   }
 }
 
-/* ============================================================
-   三、狀態
-   ============================================================ */
-let state = {
-  yaoValues: [],
-  stepsLog: [],
-  busy: false
-};
-
+let state = { yaoValues: [], stepsLog: [], busy: false };
 const $ = id => document.getElementById(id);
-const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-
-/* ============================================================
-   四、渲染
-   ============================================================ */
-function renderYaoRow(info, index, opts = {}) {
-  const row = document.createElement("div");
-  row.className = "yao-row" + (info.changing && !opts.plain ? " changing" : "");
-
-  const num = document.createElement("div");
-  num.className = "yao-num";
-  num.textContent = ["初","二","三","四","五","上"][index] || (index+1);
-
-  const mark = document.createElement("div");
-  mark.className = "yao-mark";
-  if (info.yang) {
-    const bar = document.createElement("div");
-    bar.className = "bar yang";
-    mark.appendChild(bar);
-  } else {
-    const b1 = document.createElement("div"); b1.className = "bar yin";
-    const b2 = document.createElement("div"); b2.className = "bar yin";
-    mark.appendChild(b1); mark.appendChild(b2);
-  }
-
-  const tag = document.createElement("div");
-  tag.className = "yao-tag" + ((!info.changing || opts.plain) ? " dim" : "");
-  tag.textContent = info.changing ? info.label : "";
-
-  row.appendChild(num);
-  row.appendChild(mark);
-  row.appendChild(tag);
-  return row;
-}
 
 function renderHex(container, yaos, plain = false) {
   container.innerHTML = "";
-  if (!yaos || yaos.length === 0) {
-    container.innerHTML = '<div class="empty-hint">尚未成卦</div>';
-    return;
-  }
+  if (!yaos || yaos.length === 0) { container.innerHTML = '<div class="empty-hint">尚未成卦</div>'; return; }
   yaos.forEach((info, i) => {
-    container.appendChild(renderYaoRow(info, i, { plain }));
+    const row = document.createElement("div");
+    row.className = "yao-row" + (info.changing && !plain ? " changing" : "");
+    const num = document.createElement("div"); num.className = "yao-num"; num.textContent = ["初","二","三","四","五","上"][i];
+    const mark = document.createElement("div"); mark.className = "yao-mark";
+    if (info.yang) { const bar = document.createElement("div"); bar.className = "bar yang"; mark.appendChild(bar); }
+    else { const b1 = document.createElement("div"); b1.className = "bar yin"; const b2 = document.createElement("div"); b2.className = "bar yin"; mark.appendChild(b1); mark.appendChild(b2); }
+    const tag = document.createElement("div"); tag.className = "yao-tag" + (!info.changing || plain ? " dim" : ""); tag.textContent = info.changing ? info.label : "";
+    row.appendChild(num); row.appendChild(mark); row.appendChild(tag); container.appendChild(row);
   });
-}
-
-function getBenYaoInfos() {
-  return state.yaoValues.map(v => yaoInfo(v));
-}
-
-function getZhiYaoInfos() {
-  return state.yaoValues.map(v => {
-    const info = yaoInfo(v);
-    if (!info) return null;
-    let yang = info.yang;
-    if (info.changing) yang = !yang;
-    return { yang, changing: false, label: "", num: yang ? 7 : 8 };
-  });
-}
-
-function getHuYaoInfos(benInfos) {
-  if (benInfos.length !== 6) return [];
-  const benY = benInfos.map(i => i.yang ? "1" : "0");
-  const huLowerY = [benY[1], benY[2], benY[3]];
-  const huUpperY = [benY[2], benY[3], benY[4]];
-  // 互卦六爻：二三四（下互）+ 三四五（上互），重疊三四爻
-  const huSixYao = [huLowerY[0], huLowerY[1], huLowerY[2], huUpperY[1], huUpperY[2], huUpperY[3]];
-  return huSixYao.map(y => ({
-    yang: y === "1",
-    changing: false,
-    label: "",
-    num: y === "1" ? 7 : 8
-  }));
 }
 
 function renderAll() {
-  const benInfos = getBenYaoInfos();
-  const zhiInfos = getZhiYaoInfos();
-  const huInfos = getHuYaoInfos(benInfos);
+  const benInfos = state.yaoValues.map(v => yaoInfo(v));
+  const zhiInfos = state.yaoValues.map(v => {
+    const info = yaoInfo(v); if (!info) return null;
+    let yang = info.yang; if (info.changing) yang = !yang;
+    return { yang, changing: false, label: "" };
+  });
+  let huInfos = [];
+  
+  if (benInfos.length === 6) {
+    const benY = benInfos.map(i => i.yang ? "1" : "0");
+    // 互卦計算：下互(2,3,4爻) + 上互(3,4,5爻)
+    // 互卦六爻自下而上：下互的3爻 + 上互的第2、3爻
+    const huLower = [benY[1], benY[2], benY[3]]; // 二、三、四
+    const huUpper = [benY[2], benY[3], benY[4]]; // 三、四、五
+    // 組合六爻：huLower[0], huLower[1], huLower[2], huUpper[1], huUpper[2], (上互的第三爻與下互共用)
+    // 等等，上互三爻是：三(huUpper[0])、四(huUpper[1])、五(huUpper[2])
+    // 組合互卦六爻（自下而上）：二、三、四、四、五、？ 不對
+    // 正確的互卦六爻（自下而上）：下互(2,3,4) + 上互(3,4,5) 重疊。
+    // 即：初=二爻, 二=三爻, 三=四爻, 四=三爻, 五=四爻, 上=五爻
+    // 不，傳統互卦畫法：下互為內卦(下三爻)，上互為外卦(上三爻)
+    // 所以六爻自下而上： huLower[0], huLower[1], huLower[2], huUpper[1], huUpper[2], huUpper[2] ?
+    // 應該這樣：下互三爻作為初二三，上互三爻作為四五上。
+    // 但上互是三四五，這意味著互卦的四爻是原本的三爻，五爻是原本的四爻，上爻是原本的五爻。
+    // 實際上：互卦內卦 = 二三四，外卦 = 三四五。
+    // 六爻自下而上：二、三、四、三、四、五。這才是「上互」的正確堆疊。
+    huInfos = [
+      { yang: benY[1] === "1" },
+      { yang: benY[2] === "1" },
+      { yang: benY[3] === "1" },
+      { yang: benY[2] === "1" }, // 上互初爻（即原本三爻）
+      { yang: benY[3] === "1" }, // 上互二爻（即原本四爻）
+      { yang: benY[4] === "1" }  // 上互三爻（即原本五爻）
+    ].map(info => ({ ...info, changing: false, label: "" }));
+  }
 
   // 本卦
   renderHex($("benHex"), benInfos);
-  const benY = benInfos.map(i => i.yang ? "1" : "0");
-  $("benName").textContent = benInfos.length === 6 ? hexName(benY) : "";
+  if (benInfos.length === 6) {
+    const d = getHexData(benInfos.map(i => i.yang ? "1" : "0"));
+    $("benName").textContent = d.name; $("benDesc").innerHTML = `<strong>卦辭：</strong>${d.guaci}<br><strong>象義：</strong>${d.desc}`;
+  } else { $("benName").textContent = ""; $("benDesc").innerHTML = ""; }
 
   // 互卦
   renderHex($("huHex"), huInfos, true);
   if (huInfos.length === 6) {
-    const huY = huInfos.map(i => i.yang ? "1" : "0");
-    $("huName").textContent = hexName(huY);
-  } else {
-    $("huName").textContent = "";
-  }
+    const d = getHexData(huInfos.map(i => i.yang ? "1" : "0"));
+    $("huName").textContent = d.name; $("huDesc").innerHTML = `<strong>象義：</strong>${d.desc}`;
+  } else { $("huName").textContent = ""; $("huDesc").innerHTML = ""; }
 
   // 之卦
   if (zhiInfos.length === 6 && benInfos.some(i => i.changing)) {
     renderHex($("zhiHex"), zhiInfos, true);
-    const zhiY = zhiInfos.map(i => i.yang ? "1" : "0");
-    $("zhiName").textContent = hexName(zhiY);
-  } else {
-    $("zhiHex").innerHTML = '<div class="empty-hint">尚無動爻</div>';
-    $("zhiName").textContent = "";
-  }
+    const d = getHexData(zhiInfos.map(i => i.yang ? "1" : "0"));
+    $("zhiName").textContent = d.name; $("zhiDesc").innerHTML = `<strong>象義：</strong>${d.desc}`;
+  } else { $("zhiHex").innerHTML = '<div class="empty-hint">尚無動爻</div>'; $("zhiName").textContent = ""; $("zhiDesc").innerHTML = ""; }
 
-  renderSummary(benInfos, zhiInfos);
-  renderLog();
-}
-
-function renderSummary(benInfos, zhiInfos) {
+  // Summary
   const s = $("summary");
   if (benInfos.length === 6) {
     const benY = benInfos.map(i => i.yang ? "1" : "0");
     const name = hexName(benY);
-    const lower = trigramOf(benY.slice(0,3));
-    const upper = trigramOf(benY.slice(3,6));
-    const changingIdx = benInfos.map((info,i)=>info.changing?i:-1).filter(i=>i>=0);
+    const chgIdx = benInfos.map((info,i)=>info.changing?i:-1).filter(i=>i>=0);
     const yaoPos = ["初","二","三","四","五","上"];
-    
-    const changingText = changingIdx.length
-      ? changingIdx.map(i => `第${["一","二","三","四","五","六"][i]}爻（${yaoPos[i]}）${benInfos[i].label}`).join("、")
-      : "無動爻（靜卦）";
-
+    const chgText = chgIdx.length ? chgIdx.map(i => `${yaoPos[i]}爻(${benInfos[i].label})`).join("、") : "無動爻（靜卦）";
     let tip = "";
-    const n = changingIdx.length;
-    if (n === 0) tip = "以本卦卦辭斷。";
-    else if (n === 1) tip = `以本卦第${["一","二","三","四","五","六"][changingIdx[0]]}爻爻辭斷。`;
-    else if (n === 2) tip = "以本卦兩動爻爻辭斷，以上爻為主。";
-    else if (n === 3) tip = "以本卦與之卦卦辭斷，以本卦為主。";
-    else if (n === 4) tip = "以之卦中兩個不變爻爻辭斷，以下爻為主。";
-    else if (n === 5) tip = "以之卦中不變那一爻爻辭斷。";
-    else if (n === 6) tip = (name === "乾為天" || name === "坤為地")
-      ? "六爻皆動：乾用「用九」，坤用「用六」。"
-      : "六爻皆動：以之卦卦辭斷。";
+    if (chgIdx.length === 0) tip = "以本卦卦辭斷。";
+    else if (chgIdx.length === 1) tip = `以本卦${yaoPos[chgIdx[0]]}爻爻辭斷。`;
+    else if (chgIdx.length === 2) tip = `以本卦${yaoPos[chgIdx[0]]}、${yaoPos[chgIdx[1]]}爻辭斷，以上爻為主。`;
+    else if (chgIdx.length === 3) tip = "以本卦與之卦卦辭斷，以本卦為主。";
+    else if (chgIdx.length === 4) tip = "以之卦中不變兩爻爻辭斷。";
+    else if (chgIdx.length === 5) tip = "以之卦不變那一爻爻辭斷。";
+    else tip = "六爻皆動，以之卦卦辭斷。";
+    s.innerHTML = `<div class="summary-line"><span class="k">本卦</span><span class="v"><em>${name}</em></span></div>
+                   <div class="summary-line"><span class="k">動爻</span><span class="v">${chgText}</span></div>
+                   <div class="summary-line"><span class="k">取用</span><span class="v">${tip}</span></div>`;
+  } else { s.innerHTML = '<div class="empty-hint">成卦後顯示</div>'; }
 
-    // 取互卦上下
-    const huLowerY = [benY[1], benY[2], benY[3]];
-    const huUpperY = [benY[2], benY[3], benY[4]];
-    const huLower = trigramOf(huLowerY);
-    const huUpper = trigramOf(huUpperY);
-
-    s.innerHTML = `
-      <div class="summary-line"><span class="k">本卦</span><span class="v"><em>${name}</em>　${upper.symbol}${upper.name}上 ${lower.symbol}${lower.name}下</span></div>
-      <div class="summary-line"><span class="k">互象</span><span class="v">下互 ${huLower?huLower.symbol+huLower.name:"—"}　上互 ${huUpper?huUpper.symbol+huUpper.name:"—"}</span></div>
-      <div class="summary-line"><span class="k">動爻</span><span class="v">${changingText}</span></div>
-      <div class="summary-line"><span class="k">之卦</span><span class="v">${zhiInfos.length===6 && changingIdx.length ? (()=>{const zy=zhiInfos.map(i=>i.yang?"1":"0");return "<em>"+hexName(zy)+"</em>";})() : "—"}</span></div>
-      <div class="summary-line"><span class="k">取用</span><span class="v">${tip}</span></div>
-    `;
-  } else {
-    s.innerHTML = '<div class="empty-hint">成卦後顯示：卦名、動爻、互象與取用提示</div>';
-  }
-}
-
-function renderLog() {
+  // Log
   const log = $("log");
   if (!state.stepsLog.length) { log.textContent = "—"; return; }
-  const yaoPos = ["初","二","三","四","五","上"];
-  const lines = [];
-  state.stepsLog.forEach((entry, idx) => {
-    lines.push(`【第${["一","二","三","四","五","六"][idx]}爻 · ${yaoPos[idx]}】`);
-    entry.steps.forEach((r, si) => {
-      lines.push(`  第${["一","二","三"][si]}變：${r.total} 分左右 ${r.left}+${r.right}，掛一，左餘${r.leftRem}、右餘${r.rightRem}，歸奇${r.remainder}，餘 ${r.rest}`);
-    });
+  log.innerHTML = state.stepsLog.map((entry, idx) => {
     const info = yaoInfo(entry.value);
-    lines.push(`  → 餘 ${entry.finalRest}，除以四得 <span class="chg">${entry.value}（${info.label}${info.changing?"·動":""}）</span>`);
-  });
-  log.innerHTML = lines.join("<br>");
+    const lines = entry.steps.map((r, si) => `  第${si+1}變：${r.total} 分左右 ${r.left}+${r.right}，左餘${r.leftRem}、右餘${r.rightRem}，歸奇${r.remainder}，餘 ${r.rest}`);
+    return `【第${idx+1}爻】<br>${lines.join("<br>")}<br>  → 餘 ${entry.finalRest}，得 <span class="chg">${entry.value}（${info.label}${info.changing?"·動":""}）</span>`;
+  }).join("<br><br>");
 }
 
-/* ============================================================
-   五、操作
-   ============================================================ */
 function resetAll() {
   state = { yaoValues: [], stepsLog: [], busy: false };
   $("status").textContent = "取五十根蓍草，置一以象太極，餘四十九根備用。";
-  $("btnOnce").disabled = false;
-  $("btnStep").disabled = false;
+  $("btnOnce").disabled = false; $("btnStep").disabled = false;
   renderAll();
 }
 
 function doOneYao() {
   const result = threeChanges();
-  state.stepsLog.push(result);
-  state.yaoValues.push(result.value);
+  state.stepsLog.push(result); state.yaoValues.push(result.value);
   renderAll();
   const info = yaoInfo(result.value);
-  const yaoPos = ["初","二","三","四","五","上"][state.yaoValues.length - 1];
-  $("status").innerHTML = `第 <strong>${state.yaoValues.length}</strong> 爻（${yaoPos}）成：<strong>${result.value}</strong>（${info.label}${info.changing ? "·動" : ""}）`;
+  $("status").innerHTML = `第 <strong>${state.yaoValues.length}</strong> 爻成：<strong>${result.value}</strong>（${info.label}${info.changing ? "·動" : ""}）`;
 }
 
 async function runAll() {
-  if (state.busy) return;
-  state.busy = true;
-  $("btnOnce").disabled = true;
-  $("btnStep").disabled = true;
-  resetAll();
-  state.busy = true;
-  $("btnOnce").disabled = true;
-  $("btnStep").disabled = true;
-  for (let i = 0; i < 6; i++) {
-    doOneYao();
-    await sleep(420);
-  }
-  const benInfos = getBenYaoInfos();
-  const benY = benInfos.map(i => i.yang ? "1" : "0");
+  if (state.busy) return; state.busy = true;
+  resetAll(); state.busy = true;
+  $("btnOnce").disabled = true; $("btnStep").disabled = true;
+  for (let i = 0; i < 6; i++) { doOneYao(); await new Promise(r => setTimeout(r, 300)); }
+  const benInfos = state.yaoValues.map(v => yaoInfo(v));
   const n = benInfos.filter(i => i.changing).length;
-  $("status").innerHTML = `十八變畢，成卦 <strong>${hexName(benY)}</strong>${n ? `，${n} 爻動` : "，靜卦"}。`;
-  state.busy = false;
-  $("btnOnce").disabled = false;
-  $("btnStep").disabled = state.yaoValues.length >= 6;
+  $("status").innerHTML = `十八變畢，成卦 <strong>${hexName(benInfos.map(i => i.yang ? "1" : "0"))}</strong>${n ? `，${n} 爻動` : "，靜卦"}。`;
+  state.busy = false; $("btnOnce").disabled = false;
 }
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-/* ============================================================
-   六、事件綁定
-   ============================================================ */
 $("btnOnce").addEventListener("click", runAll);
-
 $("btnStep").addEventListener("click", () => {
   if (state.yaoValues.length >= 6) return;
   doOneYao();
   if (state.yaoValues.length >= 6) {
-    const benInfos = getBenYaoInfos();
-    const benY = benInfos.map(i => i.yang ? "1" : "0");
+    const benInfos = state.yaoValues.map(v => yaoInfo(v));
     const n = benInfos.filter(i => i.changing).length;
-    $("status").innerHTML = `十八變畢，成卦 <strong>${hexName(benY)}</strong>${n ? `，${n} 爻動` : "，靜卦"}。`;
+    $("status").innerHTML = `十八變畢，成卦 <strong>${hexName(benInfos.map(i => i.yang ? "1" : "0"))}</strong>${n ? `，${n} 爻動` : "，靜卦"}。`;
     $("btnStep").disabled = true;
   }
 });
-
 $("btnReset").addEventListener("click", resetAll);
 
+renderAll();
+
+</script>
+<script>
+// ---- 查卦資料 (來自 64卦速查) ----
+const guaNames = [
+  "乾","坤","屯","蒙","需","訟","師","比","小畜","履","泰","否","同人","大有","謙","豫",
+  "隨","蠱","臨","觀","噬嗑","賁","剝","復","無妄","大畜","頤","大過","坎","離","咸","恆",
+  "遯","大壯","晉","明夷","家人","睽","蹇","解","損","益","夬","姤","萃","升","困","井",
+  "革","鼎","震","艮","漸","歸妹","豐","旅","巽","兌","渙","節","中孚","小過","既濟","未濟"
+];
+const db = {
+  "乾": ["乾","乾",[["初九","潛龍勿用。","時機未到，宜蟄伏蓄力，不宜施展。"],["九二","見龍在田，利見大人。","開始嶄露頭角，宜尋求貴人提攜。"],["九三","君子終日乾乾，夕惕若，厲无咎。","處境危險，但保持警惕勤奮，可免災禍。"],["九四","或躍在淵，无咎。","可進可退，審時度勢則無過錯。"],["九五","飛龍在天，利見大人。","處於鼎盛，宜大有作為，與賢者共事。"],["上九","亢龍有悔。","物極必反，過度強求必生悔恨。"]]],
+  "坤": ["坤","坤",[["初六","履霜，堅冰至。","見微知著，小患初現宜早防。"],["六二","直方大，不習无不利。","正直方正，順勢而為，無所不利。"],["六三","含章可貞，或從王事，无成有終。","含藏才華守正，輔助他人，不居功而有善終。"],["六四","括囊，无咎无譽。","謹言慎行如束袋口，無過也無譽。"],["六五","黃裳，元吉。","謙柔中正，大吉。"],["上六","龍戰于野，其血玄黃。","陰極與陽相爭，兩敗俱傷。"]]],
+  "屯": ["坎","震",[["初九","磐桓，利居貞，利建侯。","徘徊難進，宜守正，宜建立根基。"],["六二","屯如邅如，乘馬班如。匪寇婚媾，女子貞不字，十年乃字。","艱難徘徊，非敵是親，守正待時，久後方成。"],["六三","即鹿无虞，惟入于林中，君子幾不如舍，往吝。","無向導而逐鹿，不如捨棄，強往則吝。"],["六四","乘馬班如，求婚媾，往吉，无不利。","徘徊求合，前往則吉，無所不利。"],["九五","屯其膏，小貞吉，大貞凶。","恩澤難施，小事守正吉，大事強求凶。"],["上六","乘馬班如，泣血漣如。","進退無路，悲泣血淚，處境艱難。"]]],
+  "蒙": ["艮","坎",[["初六","發蒙，利用刑人，用說桎梏，以往吝。","啟蒙之初宜立規矩，但不可過於嚴苛。"],["九二","包蒙吉，納婦吉，子克家。","包容蒙昧則吉，納婦則吉，子能持家。"],["六三","勿用取女，見金夫，不有躬，无攸利。","不宜娶此女，見利忘身，無所利。"],["六四","困蒙，吝。","困於蒙昧，無人啟發，有憾。"],["六五","童蒙，吉。","童子之蒙，謙虛受教，吉。"],["上九","擊蒙，不利為寇，利禦寇。","擊破蒙昧，宜防禦不宜為寇。"]]],
+  "需": ["坎","乾",[["初九","需于郊，利用恆，无咎。","在郊外等待，宜守恆常，無過錯。"],["九二","需于沙，小有言，終吉。","在沙地等待，稍有口舌，終吉。"],["九三","需于泥，致寇至。","在泥中等待，招致寇敵。"],["六四","需于血，出自穴。","在血地等待，自洞穴脫出。"],["九五","需于酒食，貞吉。","以酒食等待，守正則吉。"],["上六","入于穴，有不速之客三人來，敬之終吉。","入穴，有不請自來之客，敬之終吉。"]]],
+  "訟": ["乾","坎",[["初六","不永所事，小有言，終吉。","不長久糾纏於爭訟，稍有口舌，終吉。"],["九二","不克訟，歸而逋，其邑人三百戶，无眚。","爭訟不勝，退避歸隱，邑人無災。"],["六三","食舊德，貞厲，終吉。或從王事，无成。","安享舊德，守正雖危終吉，輔助王事不居功。"],["九四","不克訟，復即命，渝安貞，吉。","爭訟不勝，回歸正理，改變而安守正則吉。"],["九五","訟，元吉。","爭訟得直，大吉。"],["上九","或錫之鞶帶，終朝三褫之。","或因爭訟受賜，一日之內三次被奪。"]]],
+  "師": ["坤","坎",[["初六","師出以律，否臧凶。","出兵須有紀律，失律則凶。"],["九二","在師中，吉无咎，王三錫命。","統軍居中，吉而無過，君王多次嘉獎。"],["六三","師或輿尸，凶。","軍隊或載屍而歸，凶。"],["六四","師左次，无咎。","軍隊退駐，無過錯。"],["六五","田有禽，利執言，无咎。長子帥師，弟子輿尸，貞凶。","田中有禽宜捕，長子統軍則可，弟子則凶。"],["上六","大君有命，開國承家，小人勿用。","君王論功行賞，小人不可重用。"]]],
+  "比": ["坎","坤",[["初六","有孚比之，无咎。有孚盈缶，終來有他吉。","以誠信相親，無過，終有意外之吉。"],["六二","比之自內，貞吉。","發自內心的親附，守正則吉。"],["六三","比之匪人。","所親附者非其人。"],["六四","外比之，貞吉。","向外親附，守正則吉。"],["九五","顯比，王用三驅，失前禽，邑人不誡，吉。","光明正大地親附，網開一面，邑人無須戒備，吉。"],["上六","比之无首，凶。","親附而無首領，凶。"]]],
+  "小畜": ["巽","乾",[["初九","復自道，何其咎，吉。","返回正道，有何過錯，吉。"],["九二","牽復，吉。","牽引而返，吉。"],["九三","輿說輻，夫妻反目。","車輪脫輻，夫妻反目。"],["六四","有孚，血去惕出，无咎。","有誠信，憂懼消除，無過錯。"],["九五","有孚攣如，富以其鄰。","誠信相連，與鄰共富。"],["上九","既雨既處，尚德載，婦貞厲，月幾望，君子征凶。","雨止安處，尚德載物，婦守正亦危，月將圓，君子征則凶。"]]],
+  "履": ["乾","兌",[["初九","素履，往无咎。","以質樸之行前往，無過錯。"],["九二","履道坦坦，幽人貞吉。","行走坦途，幽居之人守正則吉。"],["六三","眇能視，跛能履，履虎尾，咥人，凶。武人為于大君。","眇視跛履，踩虎尾被咬，凶；武人妄為君主。"],["九四","履虎尾，愬愬終吉。","踩虎尾而戒懼，終吉。"],["九五","夬履，貞厲。","剛決而行，守正亦危。"],["上九","視履考祥，其旋元吉。","回顧所行，考驗吉凶，周全則大吉。"]]],
+  "泰": ["坤","乾",[["初九","拔茅茹，以其彙，征吉。","拔茅連根，同類相從，前往則吉。"],["九二","包荒，用馮河，不遐遺，朋亡，得尚于中行。","包容荒穢，勇於涉河，不遺遠方，不偏朋黨，合於中道。"],["九三","无平不陂，无往不復，艱貞无咎。勿恤其孚，于食有福。","無平不陂，無往不復，艱難守正無過，有福可享。"],["六四","翩翩不富，以其鄰，不戒以孚。","翩然而下，不富而與鄰，不待戒而誠信。"],["六五","帝乙歸妹，以祉元吉。","帝乙嫁妹，得福大吉。"],["上六","城復于隍，勿用師。自邑告命，貞吝。","城牆復歸溝隍，不宜用兵，自邑告命，守正亦吝。"]]],
+  "否": ["乾","坤",[["初六","拔茅茹，以其彙，貞吉亨。","拔茅連根，同類相從，守正則吉亨。"],["六二","包承，小人吉，大人否亨。","包容承順，小人吉，大人守否則亨。"],["六三","包羞。","包容而含羞。"],["九四","有命无咎，疇離祉。","有命則無過，同類得福。"],["九五","休否，大人吉。其亡其亡，繫于苞桑。","止息否閉，大人吉；常懷危亡之心，繫於苞桑則固。"],["上九","傾否，先否後喜。","傾覆否閉，先否後喜。"]]],
+  "同人": ["乾","離",[["初九","同人于門，无咎。","在門外與人相同，無過錯。"],["六二","同人于宗，吝。","只與宗族相同，有憾。"],["九三","伏戎于莽，升其高陵，三歲不興。","伏兵於莽，登高陵，三年不能興。"],["九四","乘其墉，弗克攻，吉。","登上城牆，不克進攻，吉。"],["九五","同人先號咷而後笑，大師克相遇。","同人先哭後笑，大軍克敵而相遇。"],["上九","同人于郊，无悔。","在郊外與人相同，無悔。"]]],
+  "大有": ["離","乾",[["初九","无交害，匪咎，艱則无咎。","無交害，非過，艱難守正則無過。"],["九二","大車以載，有攸往，无咎。","大車裝載，有所前往，無過錯。"],["九三","公用亨于天子，小人弗克。","公侯享於天子，小人不能。"],["九四","匪其彭，无咎。","不炫耀盛大，無過錯。"],["六五","厥孚交如，威如，吉。","以誠信相交，有威嚴，吉。"],["上九","自天祐之，吉无不利。","上天保佑，吉無不利。"]]],
+  "謙": ["坤","艮",[["初六","謙謙君子，用涉大川，吉。","謙而又謙的君子，可涉大川，吉。"],["六二","鳴謙，貞吉。","謙名遠聞，守正則吉。"],["九三","勞謙，君子有終，吉。","勤勞而謙，君子有善終，吉。"],["六四","无不利，撝謙。","無所不利，發揮謙德。"],["六五","不富以其鄰，利用侵伐，无不利。","不富而與鄰，宜於征伐，無不利。"],["上六","鳴謙，利用行師，征邑國。","謙名遠聞，宜於行師，征邑國。"]]],
+  "豫": ["震","坤",[["初六","鳴豫，凶。","鳴叫炫耀逸樂，凶。"],["六二","介于石，不終日，貞吉。","耿介如石，不待終日，守正則吉。"],["六三","盱豫悔，遲有悔。","張目求樂有悔，遲疑亦有悔。"],["九四","由豫，大有得。勿疑，朋盍簪。","由此逸樂，大有所得，勿疑，朋友聚合。"],["六五","貞疾，恆不死。","守正而有疾，恆久不死。"],["上六","冥豫，成有渝，无咎。","昏冥逸樂，成而能變，無過錯。"]]],
+  "隨": ["兌","震",[["初九","官有渝，貞吉。出門交有功。","官職有變，守正則吉，出門交往有功。"],["六二","係小子，失丈夫。","繫於小子，失去丈夫。"],["六三","係丈夫，失小子。隨有求得，利居貞。","繫於丈夫，失去小子，隨而有求則得，宜守正。"],["九四","隨有獲，貞凶。有孚在道，以明，何咎。","隨而有獲，守正亦凶；有誠信在道，光明則無過。"],["九五","孚于嘉，吉。","誠信於善，吉。"],["上六","拘係之，乃從維之。王用亨于西山。","拘繫之，乃從維之，君王亨祭於西山。"]]],
+  "蠱": ["艮","巽",[["初六","幹父之蠱，有子，考无咎，厲終吉。","匡正父之弊，有子則父無過，雖危終吉。"],["九二","幹母之蠱，不可貞。","匡正母之弊，不可固執。"],["九三","幹父之蠱，小有悔，无大咎。","匡正父之弊，小有悔，無大過。"],["六四","裕父之蠱，往見吝。","寬縱父之弊，前往則有憾。"],["六五","幹父之蠱，用譽。","匡正父之弊，得譽。"],["上九","不事王侯，高尚其事。","不事王侯，高尚其志。"]]],
+  "臨": ["坤","兌",[["初九","咸臨，貞吉。","感應而臨，守正則吉。"],["九二","咸臨，吉无不利。","感應而臨，吉無不利。"],["六三","甘臨，无攸利。既憂之，无咎。","以甘言臨，無所利；既憂之，則無過。"],["六四","至臨，无咎。","親至而臨，無過錯。"],["六五","知臨，大君之宜，吉。","以智臨，大君之宜，吉。"],["上六","敦臨，吉无咎。","敦厚而臨，吉無過。"]]],
+  "觀": ["巽","坤",[["初六","童觀，小人无咎，君子吝。","童子之觀，小人無過，君子有憾。"],["六二","闚觀，利女貞。","窺門之觀，宜女守正。"],["六三","觀我生，進退。","觀察自我作為，以定進退。"],["六四","觀國之光，利用賓于王。","觀國之光，宜為王賓。"],["九五","觀我生，君子无咎。","觀察自我作為，君子無過。"],["上九","觀其生，君子无咎。","觀察其作為，君子無過。"]]],
+  "噬嗑": ["離","震",[["初九","屨校滅趾，无咎。","腳戴刑具滅趾，無過錯。"],["六二","噬膚滅鼻，无咎。","咬膚滅鼻，無過錯。"],["六三","噬腊肉，遇毒；小吝，无咎。","咬臘肉遇毒，小有憾，無大過。"],["九四","噬乾胏，得金矢，利艱貞，吉。","咬乾骨得金矢，宜艱難守正，吉。"],["六五","噬乾肉，得黃金，貞厲，无咎。","咬乾肉得黃金，守正雖危，無過。"],["上九","何校滅耳，凶。","肩戴刑具滅耳，凶。"]]],
+  "賁": ["艮","離",[["初九","賁其趾，舍車而徒。","裝飾其趾，捨車而徒步。"],["六二","賁其須。","裝飾其鬚。"],["九三","賁如濡如，永貞吉。","文飾潤澤，永守正則吉。"],["六四","賁如皤如，白馬翰如，匪寇婚媾。","文飾素白，白馬奔馳，非寇是婚。"],["六五","賁于丘園，束帛戔戔，吝，終吉。","裝飾丘園，束帛微薄，有憾，終吉。"],["上九","白賁，无咎。","以白為飾，無過錯。"]]],
+  "剝": ["艮","坤",[["初六","剝床以足，蔑貞凶。","剝床以足，滅正則凶。"],["六二","剝床以辨，蔑貞凶。","剝床及辨，滅正則凶。"],["六三","剝之，无咎。","剝落之，無過錯。"],["六四","剝床以膚，凶。","剝床及膚，凶。"],["六五","貫魚，以宮人寵，无不利。","貫魚而進，以宮人受寵，無不利。"],["上九","碩果不食，君子得輿，小人剝廬。","碩果不食，君子得車，小人剝廬。"]]],
+  "復": ["坤","震",[["初九","不遠復，无祗悔，元吉。","不遠而復，無大悔，大吉。"],["六二","休復，吉。","美善而復，吉。"],["六三","頻復，厲无咎。","頻頻而復，雖危無過。"],["六四","中行獨復。","中道獨自而復。"],["六五","敦復，无悔。","敦厚而復，無悔。"],["上六","迷復，凶，有災眚。用行師，終有大敗，以其國君凶，至于十年不克征。","迷而不復，凶有災；行師大敗，國君凶，十年不能征。"]]],
+  "無妄": ["乾","震",[["初九","无妄，往吉。","不妄為，前往則吉。"],["六二","不耕穫，不菑畬，則利有攸往。","不耕而望穫，不菑而望畬，則宜有所往。"],["六三","无妄之災，或繫之牛，行人之得，邑人之災。","無妄之災，繫牛被行人所得，邑人受災。"],["九四","可貞，无咎。","可守正，無過錯。"],["九五","无妄之疾，勿藥有喜。","無妄之疾，不用藥而有喜。"],["上九","无妄，行有眚，无攸利。","不妄為，行則有災，無所利。"]]],
+  "大畜": ["艮","乾",[["初九","有厲，利已。","有危險，宜停止。"],["九二","輿說輹。","車脫輹。"],["九三","良馬逐，利艱貞。曰閑輿衛，利有攸往。","良馬奔逐，宜艱難守正，閑習車衛，宜有所往。"],["六四","童牛之牿，元吉。","童牛加牿，大吉。"],["六五","豶豕之牙，吉。","豶豕之牙，吉。"],["上九","何天之衢，亨。","荷天之衢，亨通。"]]],
+  "頤": ["艮","震",[["初九","舍爾靈龜，觀我朵頤，凶。","捨己靈龜，觀人朵頤，凶。"],["六二","顛頤，拂經，于丘頤，征凶。","顛倒求養，違常，於丘求頤，征則凶。"],["六三","拂頤，貞凶，十年勿用，无攸利。","違頤，守正亦凶，十年不用，無所利。"],["六四","顛頤吉，虎視眈眈，其欲逐逐，无咎。","顛頤則吉，虎視眈眈，欲逐逐，無過。"],["六五","拂經，居貞吉，不可涉大川。","違常，居守正則吉，不可涉大川。"],["上九","由頤，厲吉，利涉大川。","由頤，雖危則吉，宜涉大川。"]]],
+  "大過": ["兌","巽",[["初六","藉用白茅，无咎。","以白茅鋪墊，無過錯。"],["九二","枯楊生稊，老夫得其女妻，无不利。","枯楊生芽，老夫得少妻，無不利。"],["九三","棟橈，凶。","棟樑彎曲，凶。"],["九四","棟隆，吉；有它吝。","棟樑隆起，吉；有他求則吝。"],["九五","枯楊生華，老婦得其士夫，无咎无譽。","枯楊開花，老婦得少夫，無過也無譽。"],["上六","過涉滅頂，凶，无咎。","涉水滅頂，凶，但無過錯。"]]],
+  "坎": ["坎","坎",[["初六","習坎，入于坎窞，凶。","重險之中，落入陷穴，凶。"],["九二","坎有險，求小得。","坎中有險，求小得。"],["六三","來之坎坎，險且枕，入于坎窞，勿用。","來去皆坎，險且深，入陷穴，勿用。"],["六四","樽酒簋貳，用缶，納約自牖，終无咎。","一樽酒兩簋食，用瓦缶，自窗納約，終無過。"],["九五","坎不盈，祗既平，无咎。","坎未盈滿，祗既平，無過錯。"],["上六","係用徽纆，寘于叢棘，三歲不得，凶。","繩索捆綁，置於叢棘，三年不得，凶。"]]],
+  "離": ["離","離",[["初九","履錯然，敬之无咎。","步履交錯，敬慎則無過。"],["六二","黃離，元吉。","黃色附麗，大吉。"],["九三","日昃之離，不鼓缶而歌，則大耋之嗟，凶。","夕陽之離，不鼓缶而歌，則老邁悲嘆，凶。"],["九四","突如其來如，焚如，死如，棄如。","突然而來，焚燒，死亡，被棄。"],["六五","出涕沱若，戚嗟若，吉。","涕淚滂沱，悲戚嘆息，吉。"],["上九","王用出征，有嘉折首，獲匪其醜，无咎。","君王出征，有嘉折首，獲非其類，無過。"]]],
+  "咸": ["兌","艮",[["初六","咸其拇。","感應在拇指，微動而已。"],["六二","咸其腓，凶，居吉。","感應在小腿，妄動則凶，安居則吉。"],["九三","咸其股，執其隨，往吝。","感應在大腿，執著跟隨，前往有憾。"],["九四","貞吉悔亡，憧憧往來，朋從爾思。","守正則吉悔亡，心思往來不定，朋友隨從你的思慮。"],["九五","咸其脢，无悔。","感應在背肉，無悔。"],["上六","咸其輔頰舌。","感應在口輔頰舌，多言而已。"]]],
+  "恆": ["震","巽",[["初六","浚恆，貞凶，无攸利。","深入求恆，守正亦凶，無所利。"],["九二","悔亡。","悔恨消亡。"],["九三","不恆其德，或承之羞，貞吝。","德行不能恆久，或蒙羞恥，守正亦吝。"],["九四","田无禽。","田中無禽，徒勞無獲。"],["六五","恆其德，貞，婦人吉，夫子凶。","恆守其德守正，婦人吉，丈夫凶。"],["上六","振恆，凶。","振動求恆，凶。"]]],
+  "遯": ["乾","艮",[["初六","遯尾，厲，勿用有攸往。","退避在後，危險，不宜有所往。"],["六二","執之用黃牛之革，莫之勝說。","用黃牛皮革緊緊繫住，無法解脫。"],["九三","係遯，有疾厲，畜臣妾吉。","繫戀而遯，有疾危險，畜養臣妾則吉。"],["九四","好遯，君子吉，小人否。","愛好而遯，君子吉，小人則否。"],["九五","嘉遯，貞吉。","美好而遯，守正則吉。"],["上九","肥遯，无不利。","遠走高飛，無所不利。"]]],
+  "大壯": ["震","乾",[["初九","壯于趾，征凶，有孚。","壯在腳趾，前往則凶，有誠信。"],["九二","貞吉。","守正則吉。"],["九三","小人用壯，君子用罔，貞厲。羝羊觸藩，羸其角。","小人恃壯，君子不用，守正亦危；公羊觸藩，羸困其角。"],["九四","貞吉悔亡，藩決不羸，壯于大輿之輹。","守正吉悔亡，藩籬決開不羸困，壯在大車之輹。"],["六五","喪羊于易，无悔。","喪羊於易，無悔。"],["上六","羝羊觸藩，不能退，不能遂，无攸利，艱則吉。","公羊觸藩，不能退不能進，無所利，艱難則吉。"]]],
+  "晉": ["離","坤",[["初六","晉如，摧如，貞吉。罔孚，裕无咎。","進如摧如，守正則吉；未獲信，寬裕則無過。"],["六二","晉如，愁如，貞吉。受茲介福，于其王母。","進如愁如，守正則吉；受大福於王母。"],["六三","眾允，悔亡。","眾人信允，悔亡。"],["九四","晉如鼫鼠，貞厲。","進如鼫鼠，守正亦危。"],["六五","悔亡，失得勿恤，往吉，无不利。","悔亡，得失勿憂，前往則吉，無不利。"],["上九","晉其角，維用伐邑，厲吉无咎，貞吝。","進至於角，唯用以伐邑，危而吉無過，守正亦吝。"]]],
+  "明夷": ["離","坤",[["初九","明夷于飛，垂其翼。君子于行，三日不食，有攸往，主人有言。","明夷飛翔，垂下翅膀；君子出行，三日不食，有所往，主人有言。"],["六二","明夷，夷于左股，用拯馬壯，吉。","明夷傷於左股，用壯馬拯救，吉。"],["九三","明夷于南狩，得其大首，不可疾貞。","明夷南狩，得其大首，不可急於守正。"],["六四","入于左腹，獲明夷之心，于出門庭。","入於左腹，獲明夷之心，出於門庭。"],["六五","箕子之明夷，利貞。","箕子之明夷，宜守正。"],["上六","不明晦，初登于天，後入于地。","不明而晦，初登於天，後入於地。"]]],
+  "家人": ["巽","離",[["初九","閑有家，悔亡。","閑治其家，悔亡。"],["六二","无攸遂，在中饋，貞吉。","無所遂，在中饋，守正則吉。"],["九三","家人嗃嗃，悔厲吉；婦子嘻嘻，終吝。","家人嚴厲，悔而危則吉；婦子嬉笑，終有憾。"],["六四","富家，大吉。","富足其家，大吉。"],["九五","王假有家，勿恤吉。","王至其家，勿憂則吉。"],["上九","有孚威如，終吉。","有誠信而威嚴，終吉。"]]],
+  "睽": ["離","兌",[["初九","悔亡，喪馬勿逐，自復；見惡人，无咎。","悔亡，喪馬勿逐，自會回來；見惡人，無過。"],["九二","遇主于巷，无咎。","遇主於巷，無過。"],["六三","見輿曳，其牛掣，其人天且劓，无初有終。","見車被拖，牛被掣，人被刑，無初而有終。"],["九四","睽孤，遇元夫，交孚，厲无咎。","睽而孤，遇元夫，交孚，危而無過。"],["六五","悔亡，厥宗噬膚，往何咎。","悔亡，其宗噬膚，前往有何過。"],["上九","睽孤，見豕負塗，載鬼一車，先張之弧，後說之弧，匪寇婚媾，往遇雨則吉。","睽而孤，見豕負塗，載鬼一車，先張弓，後解弓，非寇是親，往遇雨則吉。"]]],
+  "蹇": ["坎","艮",[["初六","往蹇，來譽。","往則蹇，來則譽。"],["六二","王臣蹇蹇，匪躬之故。","王臣蹇蹇，非為己身之故。"],["九三","往蹇來反。","往則蹇，來則反。"],["六四","往蹇來連。","往則蹇，來則連。"],["九五","大蹇朋來。","大蹇之時朋友來。"],["上六","往蹇來碩，吉；利見大人。","往則蹇，來則碩，吉；宜見大人。"]]],
+  "解": ["震","坎",[["初六","无咎。","無過錯。"],["九二","田獲三狐，得黃矢，貞吉。","田獲三狐，得黃矢，守正則吉。"],["六三","負且乘，致寇至，貞吝。","負物且乘車，招致寇至，守正亦吝。"],["九四","解而拇，朋至斯孚。","解開拇指之繫，朋友至而誠信。"],["六五","君子維有解，吉；有孚于小人。","君子維繫而有解，吉；有誠信於小人。"],["上六","公用射隼，于高墉之上，獲之，无不利。","公用射隼，於高墉之上，獲之，無不利。"]]],
+  "損": ["艮","兌",[["初九","已事遄往，无咎，酌損之。","已事速往，無過，酌量損之。"],["九二","利貞，征凶，弗損益之。","宜守正，征則凶，不損而益之。"],["六三","三人行，則損一人；一人行，則得其友。","三人行則損一人，一人行則得其友。"],["六四","損其疾，使遄有喜，无咎。","損其疾病，使速有喜，無過。"],["六五","或益之，十朋之龜弗克違，元吉。","或益之，十朋之龜亦不能違，大吉。"],["上九","弗損益之，无咎，貞吉，利有攸往，得臣无家。","不損而益之，無過，守正則吉，宜有所往，得臣而無家。"]]],
+  "益": ["巽","震",[["初九","利用為大作，元吉，无咎。","宜為大作，大吉，無過。"],["六二","或益之，十朋之龜弗克違，永貞吉。王用享于帝，吉。","或益之，十朋之龜不能違，永守正則吉；王用享於帝，吉。"],["六三","益之用凶事，无咎。有孚中行，告公用圭。","益之用於凶事，無過；有誠信中行，告公用圭。"],["六四","中行，告公從。利用為依遷國。","中行，告公從之；宜為依遷國。"],["九五","有孚惠心，勿問元吉。有孚惠我德。","有誠信惠心，勿問大吉；有誠信惠我德。"],["上九","莫益之，或擊之，立心勿恆，凶。","莫益之，或擊之，立心不恆，凶。"]]],
+  "夬": ["兌","乾",[["初九","壯于前趾，往不勝為咎。","壯在前趾，往不勝而為咎。"],["九二","惕號，莫夜有戎，勿恤。","惕號，莫夜有戎，勿憂。"],["九三","壯于頄，有凶。君子夬夬，獨行遇雨，若濡有慍，无咎。","壯在面頄，有凶；君子夬夬，獨行遇雨，若濡有慍，無過。"],["九四","臀无膚，其行次且。牽羊悔亡，聞言不信。","臀無膚，行走艱難；牽羊則悔亡，聞言不信。"],["九五","莧陸夬夬，中行无咎。","莧陸夬夬，中行無過。"],["上六","无號，終有凶。","無號，終有凶。"]]],
+  "姤": ["乾","巽",[["初六","繫于金柅，貞吉，有攸往，見凶，羸豕孚蹢躅。","繫於金柅，守正則吉，有所往見凶，羸豕孚而蹢躅。"],["九二","包有魚，无咎，不利賓。","包有魚，無過，不宜賓客。"],["九三","臀无膚，其行次且，厲，无大咎。","臀無膚，行走艱難，危，無大過。"],["九四","包无魚，起凶。","包無魚，起則凶。"],["九五","以杞包瓜，含章，有隕自天。","以杞包瓜，含章，有隕自天。"],["上九","姤其角，吝，无咎。","姤其角，有憾，無過。"]]],
+  "萃": ["兌","坤",[["初六","有孚不終，乃亂乃萃，若號一握為笑，勿恤，往无咎。","有誠信不終，乃亂乃萃，若號一握而為笑，勿憂，往無過。"],["六二","引吉，无咎，孚乃利用禴。","引而吉，無過，誠信乃利用禴祭。"],["六三","萃如，嗟如，无攸利，往无咎，小吝。","萃如嗟如，無所利，往無過，小有憾。"],["九四","大吉，无咎。","大吉，無過。"],["九五","萃有位，无咎。匪孚，元永貞，悔亡。","萃有位，無過；非誠信，元永守正，悔亡。"],["上六","齎咨涕洟，无咎。","齎咨涕洟，無過。"]]],
+  "升": ["坤","巽",[["初六","允升，大吉。","信允而升，大吉。"],["九二","孚乃利用禴，无咎。","誠信乃利用禴祭，無過。"],["九三","升虛邑。","升於虛邑。"],["六四","王用亨于岐山，吉无咎。","王用亨於岐山，吉無過。"],["六五","貞吉，升階。","守正則吉，升階。"],["上六","冥升，利于不息之貞。","冥昧而升，宜不息之守正。"]]],
+  "困": ["兌","坎",[["初六","臀困于株木，入于幽谷，三歲不覿。","臀困於株木，入於幽谷，三年不見。"],["九二","困于酒食，朱紱方來，利用亨祀，征凶，无咎。","困於酒食，朱紱方來，宜用亨祀，征則凶，無過。"],["六三","困于石，據于蒺藜，入于其宮，不見其妻，凶。","困於石，據於蒺藜，入於宮，不見其妻，凶。"],["九四","來徐徐，困于金車，吝，有終。","來徐徐，困於金車，有憾，有終。"],["九五","劓刖，困于赤紱，乃徐有說，利用祭祀。","劓刖，困於赤紱，乃徐有說，宜用祭祀。"],["上六","困于葛藟，于臲卼，曰動悔。有悔，征吉。","困於葛藟，於臲卼，曰動則悔；有悔，征則吉。"]]],
+  "井": ["坎","巽",[["初六","井泥不食，舊井无禽。","井泥不食，舊井無禽。"],["九二","井谷射鮒，甕敝漏。","井谷射鮒，甕破漏。"],["九三","井渫不食，為我心惻，可用汲，王明，並受其福。","井渫不食，為我心惻，可用汲，王明，並受其福。"],["六四","井甃，无咎。","井甃，無過。"],["九五","井冽，寒泉食。","井冽，寒泉可食。"],["上六","井收勿幕，有孚元吉。","井收勿幕，有誠信大吉。"]]],
+  "革": ["兌","離",[["初九","鞏用黃牛之革。","鞏固用黃牛之革。"],["六二","己日乃革之，征吉，无咎。","己日乃革之，征則吉，無過。"],["九三","征凶，貞厲，革言三就，有孚。","征則凶，守正亦危，革言三就，有誠信。"],["九四","悔亡，有孚改命，吉。","悔亡，有誠信改命，吉。"],["九五","大人虎變，未占有孚。","大人虎變，未占而有誠信。"],["上六","君子豹變，小人革面，征凶，居貞吉。","君子豹變，小人革面，征則凶，居守正則吉。"]]],
+  "鼎": ["離","巽",[["初六","鼎顛趾，利出否，得妾以其子，无咎。","鼎顛趾，宜出否，得妾以其子，無過。"],["九二","鼎有實，我仇有疾，不我能即，吉。","鼎有實，我仇有疾，不能即我，吉。"],["九三","鼎耳革，其行塞，雉膏不食，方雨虧悔，終吉。","鼎耳革，其行塞，雉膏不食，方雨虧悔，終吉。"],["九四","鼎折足，覆公餗，其形渥，凶。","鼎折足，覆公餗，其形渥，凶。"],["六五","鼎黃耳金鉉，利貞。","鼎黃耳金鉉，宜守正。"],["上九","鼎玉鉉，大吉，无不利。","鼎玉鉉，大吉，無不利。"]]],
+  "震": ["震","震",[["初九","震來虩虩，後笑言啞啞，吉。","震來虩虩，後笑言啞啞，吉。"],["六二","震來厲，億喪貝，躋于九陵，勿逐，七日得。","震來危，億喪貝，登於九陵，勿逐，七日得。"],["六三","震蘇蘇，震行无眚。","震蘇蘇，震行無災。"],["九四","震遂泥。","震而遂泥。"],["六五","震往來厲，億无喪，有事。","震往來危，億無喪，有事。"],["上六","震索索，視矍矍，征凶。震不于其躬，于其鄰，无咎。婚媾有言。","震索索，視矍矍，征則凶；震不在己身，在其鄰，無過；婚媾有言。"]]],
+  "艮": ["艮","艮",[["初六","艮其趾，无咎，利永貞。","艮其趾，無過，宜永守正。"],["六二","艮其腓，不拯其隨，其心不快。","艮其腓，不拯其隨，其心不快。"],["九三","艮其限，列其夤，厲薰心。","艮其限，列其夤，危而薰心。"],["六四","艮其身，无咎。","艮其身，無過。"],["六五","艮其輔，言有序，悔亡。","艮其輔，言有序，悔亡。"],["上九","敦艮，吉。","敦厚而艮，吉。"]]],
+  "漸": ["巽","艮",[["初六","鴻漸于干，小子厲，有言，无咎。","鴻漸於干，小子危，有言，無過。"],["六二","鴻漸于磐，飲食衎衎，吉。","鴻漸於磐，飲食衎衎，吉。"],["九三","鴻漸于陸，夫征不復，婦孕不育，凶；利禦寇。","鴻漸於陸，夫征不復，婦孕不育，凶；宜禦寇。"],["六四","鴻漸于木，或得其桷，无咎。","鴻漸於木，或得其桷，無過。"],["九五","鴻漸于陵，婦三歲不孕，終莫之勝，吉。","鴻漸於陵，婦三年不孕，終莫之勝，吉。"],["上九","鴻漸于逵，其羽可用為儀，吉。","鴻漸於逵，其羽可用為儀，吉。"]]],
+  "歸妹": ["震","兌",[["初九","歸妹以娣，跛能履，征吉。","歸妹以娣，跛能履，征則吉。"],["九二","眇能視，利幽人之貞。","眇能視，宜幽人之守正。"],["六三","歸妹以須，反歸以娣。","歸妹以須，反歸以娣。"],["九四","歸妹愆期，遲歸有時。","歸妹愆期，遲歸有時。"],["六五","帝乙歸妹，其君之袂，不如其娣之袂良，月幾望，吉。","帝乙歸妹，其君之袂，不如其娣之袂良，月幾望，吉。"],["上六","女承筐无實，士刲羊无血，无攸利。","女承筐無實，士刲羊無血，無所利。"]]],
+  "豐": ["震","離",[["初九","遇其配主，雖旬无咎，往有尚。","遇其配主，雖旬無過，往有尚。"],["六二","豐其蔀，日中見斗，往得疑疾，有孚發若，吉。","豐其蔀，日中見斗，往得疑疾，有誠信發若，吉。"],["九三","豐其沛，日中見沫，折其右肱，无咎。","豐其沛，日中見沫，折其右肱，無過。"],["九四","豐其蔀，日中見斗，遇其夷主，吉。","豐其蔀，日中見斗，遇其夷主，吉。"],["六五","來章，有慶譽，吉。","來章，有慶譽，吉。"],["上六","豐其屋，蔀其家，闚其戶，闃其无人，三歲不覿，凶。","豐其屋，蔀其家，闚其戶，闃其無人，三年不見，凶。"]]],
+  "旅": ["離","艮",[["初六","旅瑣瑣，斯其所取災。","旅瑣瑣，斯其所以取災。"],["六二","旅即次，懷其資，得童僕貞。","旅即次，懷其資，得童僕守正。"],["九三","旅焚其次，喪其童僕，貞厲。","旅焚其次，喪其童僕，守正亦危。"],["九四","旅于處，得其資斧，我心不快。","旅於處，得其資斧，我心不快。"],["六五","射雉一矢亡，終以譽命。","射雉一矢亡，終以譽命。"],["上九","鳥焚其巢，旅人先笑後號咷。喪牛于易，凶。","鳥焚其巢，旅人先笑後號咷；喪牛於易，凶。"]]],
+  "巽": ["巽","巽",[["初六","進退，利武人之貞。","進退不定，宜武人之守正。"],["九二","巽在床下，用史巫紛若，吉无咎。","巽在床下，用史巫紛若，吉無過。"],["九三","頻巽，吝。","頻頻巽順，有憾。"],["六四","悔亡，田獲三品。","悔亡，田獲三品。"],["九五","貞吉悔亡，无不利。无初有終，先庚三日，後庚三日，吉。","守正吉悔亡，無不利；無初有終，先庚三日，後庚三日，吉。"],["上九","巽在床下，喪其資斧，貞凶。","巽在床下，喪其資斧，守正亦凶。"]]],
+  "兌": ["兌","兌",[["初九","和兌，吉。","和悅而兌，吉。"],["九二","孚兌，吉，悔亡。","誠信而兌，吉，悔亡。"],["六三","來兌，凶。","來求兌，凶。"],["九四","商兌，未寧，介疾有喜。","商兌，未寧，介疾有喜。"],["九五","孚于剝，有厲。","誠信於剝，有危。"],["上六","引兌。","引而兌。"]]],
+  "渙": ["巽","坎",[["初六","用拯馬壯，吉。","用拯馬壯，吉。"],["九二","渙奔其机，悔亡。","渙奔其机，悔亡。"],["六三","渙其躬，无悔。","渙其躬，無悔。"],["六四","渙其群，元吉。渙有丘，匪夷所思。","渙其群，大吉；渙有丘，非平常所思。"],["九五","渙汗其大號，渙王居，无咎。","渙汗其大號，渙王居，無過。"],["上九","渙其血，去逖出，无咎。","渙其血，去逖出，無過。"]]],
+  "節": ["坎","兌",[["初九","不出戶庭，无咎。","不出戶庭，無過。"],["九二","不出門庭，凶。","不出門庭，凶。"],["六三","不節若，則嗟若，无咎。","不節制，則嗟若，無過。"],["六四","安節，亨。","安於節制，亨通。"],["九五","甘節，吉；往有尚。","甘於節制，吉；往有尚。"],["上六","苦節，貞凶，悔亡。","苦於節制，守正亦凶，悔亡。"]]],
+  "中孚": ["巽","兌",[["初九","虞吉，有它不燕。","虞而吉，有他則不安。"],["九二","鳴鶴在陰，其子和之。我有好爵，吾與爾靡之。","鳴鶴在陰，其子和之；我有好爵，吾與爾共之。"],["六三","得敵，或鼓或罷，或泣或歌。","得敵，或鼓或罷，或泣或歌。"],["六四","月幾望，馬匹亡，无咎。","月幾望，馬匹亡，無過。"],["九五","有孚攣如，无咎。","有誠信攣如，無過。"],["上九","翰音登于天，貞凶。","翰音登於天，守正亦凶。"]]],
+  "小過": ["震","艮",[["初六","飛鳥以凶。","飛鳥以凶。"],["六二","過其祖，遇其妣；不及其君，遇其臣；无咎。","過其祖，遇其妣；不及君，遇其臣；無過。"],["九三","弗過防之，從或戕之，凶。","不過去防之，從或戕之，凶。"],["九四","无咎，弗過遇之。往厲必戒，勿用永貞。","無過，不過遇之；往危必戒，勿用永守正。"],["六五","密雲不雨，自我西郊，公弋取彼在穴。","密雲不雨，自我西郊，公弋取彼在穴。"],["上六","弗遇過之，飛鳥離之，凶，是謂災眚。","不遇而過之，飛鳥離之，凶，是謂災眚。"]]],
+  "既濟": ["坎","離",[["初九","曳其輪，濡其尾，无咎。","曳其輪，濡其尾，無過。"],["六二","婦喪其茀，勿逐，七日得。","婦喪其茀，勿逐，七日得。"],["九三","高宗伐鬼方，三年克之，小人勿用。","高宗伐鬼方，三年克之，小人勿用。"],["六四","繻有衣袽，終日戒。","繻有衣袽，終日戒備。"],["九五","東鄰殺牛，不如西鄰之禴祭，實受其福。","東鄰殺牛，不如西鄰之禴祭，實受其福。"],["上六","濡其首，厲。","濡其首，危。"]]],
+  "未濟": ["離","坎",[["初六","濡其尾，吝。","濡其尾，有憾。"],["九二","曳其輪，貞吉。","曳其輪，守正則吉。"],["六三","未濟，征凶，利涉大川。","未濟，征則凶，宜涉大川。"],["九四","貞吉，悔亡，震用伐鬼方，三年有賞于大國。","守正則吉，悔亡，震用伐鬼方，三年有賞於大國。"],["六五","貞吉，无悔，君子之光，有孚，吉。","守正則吉，無悔，君子之光，有誠信，吉。"],["上九","有孚于飲酒，无咎，濡其首，有孚失是。","有誠信於飲酒，無過；濡其首，有誠信而失是。"]]]
+};
+
+// 查卦顯示，highlight = 動爻 index 陣列
+function showGua(name, highlight=[]){
+  const panel=document.getElementById('panel');
+  const data=db[name];
+  if(!data){panel.innerHTML=`<h2>${name}卦</h2><div class="placeholder">資料準備中。</div>`;return;}
+  const hex = HEX_DATA[`${data[0]},${data[1]}`] || {guaci:"",desc:""};
+  let html=`<h2>${name}卦</h2>`;
+  html+=`<div class="meta">上卦：${data[0]} ｜ 下卦：${data[1]}${hex.guaci?` ｜ 卦辭：${hex.guaci}`:""}</div>`;
+  if(hex.desc) html+=`<div class="meta" style="border:none;padding-bottom:0">象義：${hex.desc}</div>`;
+  data[2].forEach((y,i)=>{
+    const isChg=highlight.includes(i);
+    html+=`<div class="lyao${isChg?" changing":""}"><div class="pos">${y[0]}${isChg?'<span class="dong">●動爻</span>':""}</div><div class="ci"><div class="text">${y[1]}</div><div class="mean">${y[2]}</div></div></div>`;
+  });
+  panel.innerHTML=html;
+  document.querySelectorAll('.gua-grid button').forEach((b,idx)=>b.classList.toggle('active', guaNames[idx]===name));
+}
+// 建立查卦按鈕
+const grid=document.getElementById('grid');
+guaNames.forEach((name,index)=>{
+  const btn=document.createElement('button');
+  btn.innerHTML=`<span class="num">${index+1}</span>${name}`;
+  btn.onclick=()=>showGua(name,[]);
+  grid.appendChild(btn);
+});
+// 分頁切換
+function switchTab(id){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.toggle('active', p.id===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+// 起卦 → 查卦 連動：按成卦結果找 db 條目
+function findGuaNameByTrigrams(upper,lower){
+  for(const k of guaNames){ if(db[k] && db[k][0]===upper && db[k][1]===lower) return k; } return null;
+}
+// 包裝原本 renderAll，成卦後加「查看本卦爻辭」按鈕
+const _origRenderAll = renderAll;
+renderAll = function(){
+  _origRenderAll();
+  const wrap=document.getElementById('viewWrap'); wrap.innerHTML="";
+  if(state.yaoValues.length===6){
+    const benInfos=state.yaoValues.map(v=>yaoInfo(v));
+    const benY=benInfos.map(i=>i.yang?"1":"0");
+    const d=getHexData(benY);
+    const upper=TRIGRAMS[benY.slice(3,6).join("")].name, lower=TRIGRAMS[benY.slice(0,3).join("")].name;
+    const name=findGuaNameByTrigrams(upper,lower);
+    const chgIdx=benInfos.map((info,i)=>info.changing?i:-1).filter(i=>i>=0);
+    if(name){
+      const btn=document.createElement('button'); btn.className='view-btn';
+      btn.textContent = chgIdx.length ? `查看本卦爻辭（${d.name} · ${chgIdx.length} 爻動） →` : `查看本卦爻辭（${d.name}） →`;
+      btn.onclick=()=>{ switchTab('tab-lookup'); showGua(name, chgIdx); };
+      wrap.appendChild(btn);
+    }
+  }
+};
 renderAll();
 </script>
 </body>
